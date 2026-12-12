@@ -10,7 +10,7 @@
 //    - Eski ilgiler: uzun süredir dokunmadığın aramalar ve geçmişteki konular
 //    - Uzaklaşma yürüyüşü: her adımda mevcut nişe EN AZ benzeyen öneriye geçerek 2-3 adım yürü
 //    - Format × Konu: "deniz feneri belgeseli", "saat restorasyon" gibi binlerce birleşim
-//    - Rastgele konu: eklentinin İÇİNDE gelen geniş bir konu listesinden (dışarıya istek yok)
+//    - Vikipedi: rastgele bir makalenin başlığını YouTube'da ara
 // 4) Kaliteye bakar: 5–35 dakikalık videoları öne alır, 2 dakikadan kısa ve 90 dakikadan uzun
 //    videoları eler, çok az izlenmiş videoları geri plana iter.
 // 5) Öğrenir: açtığın kaçış yönlerine geri döner, 8 kez gösterilip hiç açılmayan yönleri dinlendirir.
@@ -41,35 +41,7 @@
     "tipografi", "robot", "yapay zekâ", "bilgisayar", "internet", "telefon", "video oyunu", "bulmaca", "sonsuzluk", "zaman",
     "felsefe", "psikoloji", "ekonomi", "dil", "kaligrafi", "dokuma", "halı", "çömlek", "bıçak", "mum"
   ];
-  // Rastgele keşif konuları: eklentiyle birlikte gelir, hiçbir dış siteye sorulmaz (veri bilgisayarda kalır)
-  const RANDOM_TOPICS = [
-    "Göbeklitepe", "Kapadokya peribacaları", "Efes antik kenti", "Truva", "Sümela manastırı", "Ani harabeleri", "Nemrut dağı", "Pamukkale travertenleri",
-    "Mimar Sinan", "Piri Reis haritası", "Cezeri robotları", "Uluğ Bey rasathanesi", "İbn-i Sina", "Hezarfen Ahmed Çelebi", "Katip Çelebi", "Evliya Çelebi seyahatnamesi",
-    "ebru sanatı", "hat sanatı", "çini", "telkari", "bakır işçiliği", "cam üfleme", "ahşap oymacılığı", "kilim dokuma",
-    "Karagöz Hacivat", "meddah", "aşık geleneği", "bağlama yapımı", "ney", "kanun", "makam müziği", "mehter",
-    "Antikythera düzeneği", "Rosetta taşı", "Voynich el yazması", "Stonehenge", "Machu Picchu", "Angkor Wat", "Petra", "Çin seddi",
-    "Titanik", "Apollo 11", "Voyager uzay aracı", "Hubble teleskobu", "James Webb teleskobu", "Uluslararası Uzay İstasyonu", "Mars keşif aracı", "Rosetta sondası",
-    "kuantum dolanıklık", "Schrödinger'in kedisi", "görelilik teorisi", "entropi", "kaos teorisi", "fraktal", "altın oran", "asal sayılar",
-    "Fibonacci dizisi", "Möbius şeridi", "Monty Hall problemi", "oyun teorisi", "Turing makinesi", "Enigma makinesi", "kriptografi", "blok zinciri",
-    "fotosentez", "mitokondri", "CRISPR", "aşı tarihi", "penisilinin keşfi", "insan genom projesi", "kök hücre", "biyolüminesans",
-    "tardigrad", "ahtapot zekâsı", "karga zekâsı", "göçmen kuşlar", "kelebek göçü", "mercan resifleri", "derin deniz canlıları", "mantar ağları",
-    "Mariana çukuru", "Sahra çölü", "Amazon ormanları", "Antarktika", "Himalayalar", "İzlanda volkanları", "kuzey ışıkları", "Yellowstone",
-    "Kanal İstanbul", "Boğaziçi köprüsü", "Marmaray", "Süveyş kanalı", "Panama kanalı", "Hoover barajı", "Burj Khalifa", "Japon hızlı treni",
-    "saat kulesi mekanizması", "buhar makinesi", "matbaa tarihi", "telgraf", "radyo tarihi", "transistör", "mikroçip üretimi", "lazer",
-    "origami mühendisliği", "Rubik küpü", "satranç tarihi", "go oyunu", "tavla tarihi", "domino etkisi", "Lego tarihi", "yo-yo fiziği",
-    "Rönesans", "Barok sanat", "empresyonizm", "kübizm", "Bauhaus", "Art Nouveau", "Japon ahşap baskısı", "mozaik sanatı",
-    "Leonardo da Vinci", "Michelangelo", "Van Gogh", "Frida Kahlo", "Escher", "Hokusai", "Osman Hamdi Bey", "Abidin Dino",
-    "sessiz sinema", "Charlie Chaplin", "stop motion", "Studio Ghibli", "Yeşilçam", "film müziği", "ses efekti yapımı", "kurgu sanatı",
-    "Bach", "Mozart", "Beethoven", "caz tarihi", "blues", "flamenko", "Itri", "Neşet Ertaş",
-    "ekmek mayası", "Türk kahvesi", "lokum", "baklava", "fermantasyon", "peynir yapımı", "zeytinyağı üretimi", "çay hasadı",
-    "Japon bahçesi", "bonsai", "hidroponik tarım", "arıcılık", "permakültür", "tohum bankası", "lale çılgınlığı", "safran",
-    "Osmanlı saray mutfağı", "İpek Yolu kervansarayları", "Lidyalılar ve para", "Hititler", "Urartular", "Frigler", "Göktürk yazıtları", "Malazgirt",
-    "Vikingler", "Moğol İmparatorluğu", "Roma su kemerleri", "Mısır hiyeroglifleri", "Maya takvimi", "İnka yolları", "Sümerler", "Babil",
-    "uyku bilimi", "rüya araştırmaları", "bilişsel önyargılar", "hafıza sarayı", "dil öğrenme bilimi", "müzik ve beyin", "renk psikolojisi", "akış hali",
-    "minimalist yaşam", "stoacılık", "Sokrates", "Platon'un mağarası", "Farabi", "Mevlana", "Yunus Emre", "Spinoza",
-    "deniz feneri bekçileri", "posta tarihi", "pul koleksiyonu", "eski haritalar", "kitap ciltleme", "kaligrafi kalemi", "dolma kalem", "mekanik klavye",
-    "saatçilik", "kemancılık", "gemi maketi", "minyatür modelcilik", "demircilik", "bıçak yapımı", "deri işçiliği", "seramik çarkı"
-  ];
+  const WIKI = "https://tr.wikipedia.org/api/rest_v1/page/random/summary";
   const DAY = 86400 * 1000;
   const SEARCH_SP = "EgIIBA%3D%3D"; // bu ay
 
@@ -264,13 +236,21 @@
     return null;
   }
 
-  // Rastgele bir konu: eklentinin içindeki listeden; dışarıya hiçbir istek atılmaz
-  async function dirRandom() {
-    for (let i = 0; i < 6; i++) {
-      const t = rand(RANDOM_TOPICS);
-      const key = "rnd:" + norm(t);
-      if (topicInNiche(t) || deadDir(key)) continue;
-      return { key, spec: { t: "search", q: t }, label: `Rastgele bir konu: ${t}` };
+  // Vikipedi'den rastgele bir makale başlığı; ağ/API hatasında sessizce null döner (başka yöne düşülür)
+  async function dirWiki() {
+    for (let i = 0; i < 3; i++) {
+      let j = null;
+      try {
+        const r = await fetch(WIKI, { credentials: "omit", cache: "no-store", headers: { accept: "application/json" } });
+        if (!r.ok) return null;
+        j = await r.json();
+      } catch (e) { return null; }
+      if (!j || j.type === "disambiguation") continue;
+      const t = String(j.title || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/_/g, " ").trim();
+      if (t.length < 3 || /^\d/.test(t) || /listesi|anlam ayrımı|^vikipedi/i.test(t) || topicInNiche(t)) continue;
+      const key = "wiki:" + norm(t);
+      if (deadDir(key)) continue;
+      return { key, spec: { t: "search", q: t }, label: `Vikipedi'den rastgele: ${t}` };
     }
     return null;
   }
@@ -289,7 +269,7 @@
     if (a >= 0.35 && (allVideos.length || hasHist)) opts.push([a * (pure ? 0.7 : 1), () => dirWalk(a > 0.7 ? 3 : 2)]);
     if (a > 0.7 || pure) {
       opts.push([pure ? 1.2 : (a - 0.5) * 2, dirMatrix]);
-      opts.push([pure ? 0.8 : (a - 0.5) * 1.4, dirRandom]);
+      opts.push([pure ? 0.8 : (a - 0.5) * 1.4, dirWiki]);
     }
     if (!opts.length) opts.push([1, dirMatrix]);
     const sum = opts.reduce((s, o) => s + o[0], 0);

@@ -137,15 +137,10 @@ let timer = null;
 const schedule = () => { if (!timer) timer = setTimeout(() => { timer = null; tick(); }, 300); };
 
 function load() {
-  // Ayarlar yalnızca bu bilgisayarda (storage.local); uygulama hiç açılmadıysa eski yerden okunur
-  chrome.storage.local.get({ settings: null }, (o) => {
-    const apply = (s) => { settings = { ...DEFAULTS, ...s }; resetAll(); tick(); };
-    if (o.settings) apply(o.settings);
-    else chrome.storage.sync.get(DEFAULTS, apply);
-  });
+  chrome.storage.sync.get(DEFAULTS, (s) => { settings = { ...DEFAULTS, ...s }; resetAll(); tick(); });
 }
 
-chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.settings) load(); });
+chrome.storage.onChanged.addListener((_, area) => { if (area === "sync") load(); });
 document.addEventListener("yt-navigate-finish", schedule);
 new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
 setInterval(tick, 2000);

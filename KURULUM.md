@@ -116,7 +116,7 @@ Uzantılar sayfasında (Adım 3) YouExplorer kartındaki **Kaldır**'a tıklayı
 - YouExplorer **hiçbir veriyi dışarı göndermez.** Sunucusu, reklamı ya da takip kodu yoktur.
 - YouExplorer'ın raflar için yaptığı aramalar **YouTube arama geçmişinize eklenmez** ve YouTube'daki önerilerinizi değiştirmez.
 - Okuduğu bilgiler (geçmiş, abonelikler, gruplar, ayarlar) **yalnızca sizin tarayıcınızda** saklanır.
-- YouExplorer **yalnızca YouTube ile konuşur** ve tamamen sizin bilgisayarınızda çalışır. Ayarlarınız dahil hiçbir veri Google hesabınıza eşitlenmez ya da başka bir siteye gönderilmez.
+- Keşif için Vikipedi'den yalnızca rastgele bir makale başlığı alır; Vikipedi'ye sizinle ilgili hiçbir bilgi gönderilmez.
 - YouExplorer bağımsız bir projedir. YouTube veya Google ile bir bağlantısı yoktur.
 
 ---
