@@ -113,6 +113,8 @@ async function relayFetch(url) {
 }
 
 async function ytText(path) {
+  // Arama ve video sayfaları asla oturumla istenmez (YouTube geçmişine yazılmasın)
+  if (/^\/(results|watch)\b/.test(path)) return ytAnonText(path);
   const url = YT + path;
   if (mode === "direct") return directFetch(url);
   if (mode === "relay") {
@@ -144,13 +146,12 @@ async function ytAnonText(path) {
   if (!r.ok) throw new Error("YouTube anonim isteği başarısız: " + r.status);
   return r.text();
 }
-// Anonim sayfa okunamazsa (ör. bazı ülkelerdeki çerez onay ekranı) oturumlu isteğe düşer
+// ÖNEMLİ: Arama (/results) ve video (/watch) sayfaları HER ZAMAN çerezsiz istenir.
+// Oturumla istenirse YouTube bu aramaları kullanıcının arama geçmişine yazar ve
+// YouTube'daki önerileri bozar. Anonim sayfa okunamazsa (ör. bazı ülkelerdeki çerez
+// onay ekranı) oturumlu isteğe DÜŞÜLMEZ; o kaynak sessizce atlanır.
 async function ytAnonData(path) {
-  try {
-    const d = initialData(await ytAnonText(path));
-    if (d) return d;
-  } catch (e) {}
-  return ytData(path);
+  try { return initialData(await ytAnonText(path)); } catch (e) { return null; }
 }
 
 window.addEventListener("pagehide", () => { if (createdTab != null) chrome.tabs.remove(createdTab).catch(() => {}); });
@@ -468,11 +469,11 @@ function buildQueue() {
 async function candidates(item) {
   const used = markSource(item);
   if (item.type === "related") {
-    return parseVideos(await ytData(`/watch?v=${encodeURIComponent(item.id)}`)).filter((v) => v.id !== item.id);
+    return parseVideos(await ytAnonData(`/watch?v=${encodeURIComponent(item.id)}`)).filter((v) => v.id !== item.id);
   }
   const variants = SEARCH_VARIANTS();
   const sp = variants[used % variants.length];
-  return parseVideos(await ytData(`/results?search_query=${encodeURIComponent(item.term)}${sp ? "&sp=" + sp : ""}`));
+  return parseVideos(await ytAnonData(`/results?search_query=${encodeURIComponent(item.term)}${sp ? "&sp=" + sp : ""}`));
 }
 
 // Bir raftan, tercihen yeni bir kanaldan bir video seçip onun benzerlerini sıraya ekler

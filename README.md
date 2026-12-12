@@ -49,7 +49,9 @@ Edge, Brave ve diğer Chromium tabanlı tarayıcılarda da aynı şekilde çalı
 
 - YouExplorer **hiçbir veriyi dışarı göndermez.** Sunucusu, analitik aracı ya da takip kodu yoktur.
 - Okuduğu bilgiler (izleme geçmişi, abonelikler, aramalar, ayarlar) yalnızca **senin tarayıcında**, Chrome'un eklenti depolama alanında tutulur.
-- Eklentinin izinleri `youtube.com` ve `tr.wikipedia.org`'dur. YouTube'da senin oturumunla senin görebildiğin sayfaları okur (kaçış aramaları ise çerezsiz yapılır). Vikipedi'den yalnızca rastgele bir makale başlığı alır; Vikipedi'ye hiçbir bilgin gönderilmez.
+- Eklentinin izinleri `youtube.com` ve `tr.wikipedia.org`'dur.
+- **YouTube geçmişine iz bırakmaz:** Rafları doldurmak için yaptığı tüm aramalar ve video sayfası istekleri **çerezsiz** gider; bu yüzden YouTube arama/izleme geçmişine eklenmez ve YouTube'daki önerilerini etkilemez. Senin oturumun yalnızca izleme geçmişini, aboneliklerini ve gruplardaki kanal sayfalarını **okumak** için kullanılır.
+- Vikipedi'den yalnızca rastgele bir makale başlığı alır; Vikipedi'ye hiçbir bilgin gönderilmez.
 - Kayıtlı aramaları ve "İlgilenmiyorum" listesini uygulamanın **Ayarlar** bölümünden silebilirsin. Eklentiyi kaldırdığında tüm veriler de silinir.
 
 ## Nasıl çalışır?
@@ -83,7 +85,7 @@ Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; ayn
 - **Nişi ölçer:** Son gösterilen ve açtığın videoların başlıklarından (TF-IDF ile) şu anki ilgi merkezini ve en baskın 3 kelimeyi bulur.
 - **Sıkışmayı fark eder:** Gösterilenlerin büyük kısmı aynı konudaysa (daralma) **ve** çoğunu açmıyorsan (yorgunluk) kaçış payını otomatik artırır. Bir konuya bilerek gömülüp keyifle izliyorsan karışmaz.
 - **Türkçe'yi anlar:** Başlıklardaki ekler hafif bir gövdelemeyle kırpılır ("gitarları", "gitarın" → "gitar"; "imparatorluğu" → "imparatorluk"), böylece aynı konu farklı kelime sanılmaz.
-- **Kaçış istekleri çerezsizdir:** YouTube'a oturum çerezi gönderilmeden yapılır, yani sonuçlar hesabına göre kişiselleştirilmez; gerçekten "dışarıdan" bakılır.
+- **Tüm aramalar çerezsizdir:** YouTube'a oturum çerezi gönderilmeden yapılır; sonuçlar hesabına göre kişiselleştirilmez ve YouTube arama geçmişine yazılmaz.
 - **Kaçış yönleri** (*Ayarlar → Maceracılık* kaydırıcısına göre):
   - *Yukarı çık, yana kay:* nişin YouTube kategorisinde ama niş kelimeleri olmadan arar (örn. "müzik -gitar -fingerstyle")
   - *Eski ilgiler:* uzun süredir dokunmadığın aramalar ve konular

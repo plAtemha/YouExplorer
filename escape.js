@@ -178,8 +178,7 @@
     if (watchCache.has(id)) return watchCache.get(id);
     let html = "";
     try { html = await ytAnonText(`/watch?v=${encodeURIComponent(id)}`); } catch (e) {}
-    let data = initialData(html);
-    if (!data) { html = await ytText(`/watch?v=${encodeURIComponent(id)}`); data = initialData(html); } // anonim okunamazsa
+    const data = initialData(html); // okunamazsa oturumlu isteğe DÜŞÜLMEZ (YouTube geçmişi kirlenmesin)
     const m = html.match(/"category"\s*:\s*"([^"]+)"/);
     const info = { category: m ? m[1] : "", related: parseVideos(data).filter((v) => v.id !== id) };
     watchCache.set(id, info);

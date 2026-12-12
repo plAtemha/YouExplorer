@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YouExplorer",
-  "version": "3.4",
+  "version": "3.5",
   "description": "İzlediğin ve arattığın şeylere göre yeni videoları raflarda gösteren kişisel keşif uygulaması. YouTube veya Google ile bağlantılı değildir.",
   "permissions": [
     "storage"
