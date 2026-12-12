@@ -1,0 +1,93 @@
+<p align="center">
+  <img src="docs/banner.png" alt="YouExplorer" width="720">
+</p>
+
+<p align="center">
+  <b>İzlediğin ve arattığın şeylere göre henüz görmediğin videoları kütüphane rafları gibi dizen bir Chrome eklentisi.</b>
+</p>
+
+<p align="center">
+  <img src="docs/ekran-goruntusu.png" alt="YouExplorer ekran görüntüsü" width="860">
+  <br><sub>Ekran görüntüsündeki kapaklar test için kullanılan yer tutuculardır.</sub>
+</p>
+
+> **Not:** YouExplorer bağımsız, kişisel bir projedir. YouTube veya Google ile herhangi bir bağlantısı yoktur; onlar tarafından desteklenmez ya da onaylanmaz. "YouTube", Google LLC'nin ticari markasıdır.
+
+---
+
+## Ne yapar?
+
+YouTube'un ana sayfası bir süre sonra hep aynı kanalları, izlediğin videoları ya da ilgilenmediğin içerikleri göstermeye başlayabiliyor. YouExplorer bunun yerine sana **yeni** şeyler gösterir:
+
+- **Kişisel raflar:** İzleme geçmişine ve arattığın şeylere bakarak benzer ve yeni çıkmış videoları bulur, kapaklarıyla birlikte raflara dizer. Aşağı kaydırdıkça yeni raflar gelir.
+- **Gerçekten yeni:** İzlediğin videoları ve (istersen) abone olduğun kanalları raflarda göstermez. Hiç izlemediğin kanallar **"yeni kanal"** etiketiyle işaretlenir.
+- **Sen karar verirsin:** Her kapakta **İlgilenmiyorum** ve **Kanalı gizle** düğmeleri vardır, ikisi de geri alınabilir.
+- **YouTube'da temizlik:** YouTube sayfasında izlenmiş videoları, istemediğin kanalları, belirli kelimeleri içeren başlıkları ve Shorts'ları gizler.
+- **İki tema:** Turuncu piksel/terminal teması (varsayılan) ve klasik ahşap kütüphane teması.
+
+## Kurulum
+
+Eklenti henüz Chrome Web Mağazası'nda değil. Elle kurmak için:
+
+1. Bu depoyu indir: yeşil **Code** düğmesi → **Download ZIP**. Sonra ZIP'i bir klasöre çıkar.
+2. Chrome'da adres çubuğuna `chrome://extensions` yaz.
+3. Sağ üstten **Geliştirici modu**'nu aç.
+4. **Paketlenmemiş öğe yükle**'ye tıkla ve `manifest.json` dosyasının bulunduğu klasörü seç.
+5. Araç çubuğundaki YouExplorer simgesine tıkla, uygulama yeni bir sekmede açılır.
+
+Edge, Brave ve diğer Chromium tabanlı tarayıcılarda da aynı şekilde çalışır.
+
+**Gereksinimler**
+- Aynı tarayıcıda **youtube.com'a giriş yapmış** olmalısın. Eklenti, ayrı bir giriş istemez, tarayıcıdaki mevcut oturumu kullanır.
+- YouTube'da **izleme geçmişi açık** olmalı.
+- YouTube geçmiş aramaları dışarıya vermediği için arama tabanlı raflar, eklentiyi kurduktan sonra yaptığın aramalarla dolmaya başlar.
+
+## Gizlilik
+
+- YouExplorer **hiçbir veriyi dışarı göndermez.** Sunucusu, analitik aracı ya da takip kodu yoktur.
+- Okuduğu bilgiler (izleme geçmişi, abonelikler, aramalar, ayarlar) yalnızca **senin tarayıcında**, Chrome'un eklenti depolama alanında tutulur.
+- Eklentinin tek izni `youtube.com`'dur ve yalnızca senin oturumunla, senin görebildiğin sayfaları okur.
+- Kayıtlı aramaları ve "İlgilenmiyorum" listesini uygulamanın **Ayarlar** bölümünden silebilirsin. Eklentiyi kaldırdığında tüm veriler de silinir.
+
+## Nasıl çalışır?
+
+| Dosya | Görevi |
+|---|---|
+| `app.html`, `app.css`, `app.js` | Raflı uygulama arayüzü ve öneri mantığı |
+| `content.js` | YouTube sayfasında çalışır: temizlik yapar, aramaları kaydeder, uygulamanın oturumla veri okumasına aracılık eder |
+| `background.js` | Simgeye tıklanınca uygulamayı açar |
+| `icons/` | Eklenti simgeleri |
+
+Öneriler şu kaynaklardan derlenir:
+1. Son aramaların → o konuda yakın zamanda yüklenen videolar
+2. Son izlediğin videolar → YouTube'un o videolar için önerdiği benzer videolar
+3. Geçmişinde sık geçen konular → o konularda yeni videolar
+
+Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; aynı kanaldan gelen videoların sayısı sınırlanır.
+
+## Bilinen sınırlamalar
+
+- YouTube'un resmî API'si izleme geçmişini dışarıya vermediği için eklenti YouTube sayfalarının yapısını okur. YouTube tasarımını değiştirirse bazı özellikler çalışmayabilir.
+- Mobil YouTube uygulamasında çalışmaz, yalnızca masaüstü tarayıcıda çalışır.
+
+## Lisans
+
+[MIT](LICENSE) © 2026 Ahmet Alp Altın
+
+Yazılım "olduğu gibi" sunulur, hiçbir garanti verilmez. Kullanımından doğan sorumluluk kullanıcıya aittir. Kullanırken YouTube'un Hizmet Şartları'na uymak kullanıcının sorumluluğundadır.
+
+---
+
+<details>
+<summary><b>English</b></summary>
+
+**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
+
+**Install:** download this repository → open `chrome://extensions` → enable *Developer mode* → *Load unpacked* → select this folder. You must be signed in to youtube.com in the same browser.
+
+**Privacy:** no data leaves your browser. There is no server, analytics or tracking; everything is stored locally in the extension's storage.
+
+**Disclaimer:** YouExplorer is an independent personal project and is not affiliated with, endorsed or sponsored by YouTube or Google. "YouTube" is a trademark of Google LLC.
+
+License: MIT © 2026 Ahmet Alp Altın
+</details>

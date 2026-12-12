@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouExplorer</title>
+<link rel="icon" href="icons/icon32.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="pixel">
+  <header class="topbar">
+    <div class="brand">
+      <span class="app-icon" id="appIcon" aria-hidden="true"></span>
+      <span class="brand-name">YouExplorer</span>
+      <span class="pixel-logo" id="pixelLogo" role="img" aria-label="YouExplorer"></span>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="refresh" title="Rafları yeniden diz" aria-label="Yeniden diz">↻<span class="bl"> Yeniden diz</span></button>
+      <button class="btn btn-dark" id="openSettings" title="Ayarlar" aria-label="Ayarlar">⚙<span class="bl"> Ayarlar</span></button>
+    </div>
+  </header>
+
+  <main class="bookcase">
+    <div id="shelves"></div>
+    <div id="sentinel"></div>
+    <div id="footer" class="footer"></div>
+  </main>
+
+  <div class="peek" id="peek" role="dialog" aria-hidden="true"></div>
+
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>Ayarlar</h2>
+      <button class="icon-btn" id="closeSettings" aria-label="Kapat">✕</button>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Görünüm</div>
+      <label class="opt">Tema:
+        <select id="theme">
+          <option value="pixel">Piksel (turuncu terminal)</option>
+          <option value="classic">Klasik kütüphane</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Raflar</div>
+      <label class="opt"><input type="checkbox" id="excludeSubs"> Abone olduğum kanalları raflarda gösterme</label>
+      <label class="opt">Aramalardan gelen videolar ne kadar yeni olsun:
+        <select id="period">
+          <option value="week">Bu hafta</option>
+          <option value="month">Bu ay</option>
+          <option value="year">Bu yıl</option>
+          <option value="any">Fark etmez</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="group">
+      <div class="group-title">YouTube'da temizlik</div>
+      <label class="opt"><input type="checkbox" id="enabled"> YouTube sayfasında temizliği aç</label>
+      <label class="opt"><input type="checkbox" id="hideWatched"> İzlenmiş videoları gizle</label>
+      <label class="opt">En az <input type="number" id="watchedThreshold" min="1" max="100"> % izlenmişse</label>
+      <label class="opt"><input type="checkbox" id="hideShorts"> Shorts'ları gizle</label>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Hiç görmek istemediklerim</div>
+      <div class="hint">Kanallar — her satıra bir ad veya @kullanıcıadı</div>
+      <textarea id="channels" placeholder="@ornekkanal"></textarea>
+      <div class="hint">Kelimeler — başlığında geçen videolar gizlenir</div>
+      <textarea id="keywords" placeholder="magazin"></textarea>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Veriler</div>
+      <button class="btn btn-dark wide" id="clearSearches">Kaydedilen aramaları sil</button>
+      <button class="btn btn-dark wide" id="clearDismissed">"İlgilenmiyorum" dediklerimi sıfırla</button>
+    </div>
+
+    <button class="btn wide" id="saveSettings">Kaydet ve rafları yeniden diz</button>
+    <p class="legal">YouExplorer bağımsız bir projedir; YouTube veya Google ile bağlantılı değildir. Verilerin yalnızca bu tarayıcıda saklanır, hiçbir yere gönderilmez.</p>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="credit">made by Ahmet Alp Altın</div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
