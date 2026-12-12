@@ -208,10 +208,12 @@ async function getHistory(force) {
   return items;
 }
 
+const fixUrl = (u) => (u && u.startsWith("//") ? "https:" + u : u || "");
+
 async function getSubs(force) {
-  const c = await local.get("subsCache", null);
+  const c = await local.get("subsCache2", null);
   if (!force && c && Date.now() - c.ts < 12 * 3600 * 1000) return c;
-  const subs = { ts: Date.now(), ids: [], handles: [], titles: [] };
+  const subs = { ts: Date.now(), ids: [], handles: [], titles: [], channels: [] };
   try {
     walk(await ytData("/feed/channels"), (o) => {
       if (o.channelRenderer) {
@@ -221,11 +223,20 @@ async function getSubs(force) {
         if (be && be.canonicalBaseUrl) subs.handles.push(norm(be.canonicalBaseUrl.replace(/^\//, "")));
         const t = norm(txt(c.title));
         if (t) subs.titles.push(t);
+        const th = (c.thumbnail && c.thumbnail.thumbnails) || [];
+        if (c.channelId && !subs.channels.some((x) => x.id === c.channelId)) {
+          subs.channels.push({
+            id: c.channelId,
+            title: txt(c.title),
+            handle: be && be.canonicalBaseUrl ? be.canonicalBaseUrl.replace(/^\//, "") : "",
+            avatar: fixUrl(th.length ? th[th.length - 1].url : "")
+          });
+        }
         return false;
       }
     });
   } catch (e) {}
-  await local.set("subsCache", subs);
+  await local.set("subsCache2", subs);
   return subs;
 }
 
@@ -460,8 +471,8 @@ function rng(seed) {
 // Raflara kapakları dizer: genişliğe göre her rafa kaç kapak sığacağı hesaplanır
 const COVER_MIN = 236, COVER_GAP = 18;
 
-function columns() {
-  const avail = availWidth();
+function columns(container) {
+  const avail = availWidth(container);
   const min = window.innerWidth <= 700 ? 150 : COVER_MIN;
   return Math.max(1, Math.floor((avail + COVER_GAP) / (min + COVER_GAP)));
 }
@@ -472,7 +483,7 @@ function computeRows(videos, cols) {
   return rows;
 }
 
-function coverEl(v, ghost, cols, idx) {
+function coverEl(v, ghost, cols, opts = {}) {
   const c = el("div", "cover" + (ghost ? " ghost" : ""));
   c.style.setProperty("--cols", cols);
   // her kapak rafa hafifçe farklı açıyla yaslanmış gibi dursun
@@ -486,6 +497,9 @@ function coverEl(v, ghost, cols, idx) {
     img.src = `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`;
     box.appendChild(img);
     if (v.length) box.appendChild(el("span", "len", v.length));
+    if (opts.group && opts.watched && opts.watched.has(v.id)) { c.classList.add("seen"); box.appendChild(el("span", "seen-badge", "izlendi")); }
+  }
+  if (!ghost && !opts.group) {
     const acts = el("div", "cacts");
     const no = el("button", null, "İlgilenmiyorum");
     no.title = "Bu videoyu bir daha gösterme";
@@ -501,7 +515,7 @@ function coverEl(v, ghost, cols, idx) {
   const lab = el("div", "clabel");
   lab.appendChild(el("div", "ctitle", ghost ? "" : v.title));
   const meta = el("div", "cmeta", ghost ? "" : v.channel);
-  if (!ghost && !isKnownChannel(v)) meta.appendChild(el("span", "new-ch", "yeni kanal"));
+  if (!ghost && !opts.group && ctx && !isKnownChannel(v)) meta.appendChild(el("span", "new-ch", "yeni kanal"));
   lab.appendChild(meta);
   if (!ghost && v.meta) lab.appendChild(el("div", "cmeta2", v.meta));
   c.appendChild(lab);
@@ -515,14 +529,15 @@ function coverEl(v, ghost, cols, idx) {
   return c;
 }
 
-function rowSig(row, cols) {
-  return S.theme + "|" + cols + "|" + row.items.map((v) => v.id).join(",");
+function rowSig(row, cols, opts = {}) {
+  return S.theme + "|" + cols + "|" + (opts.group ? "g" : "d") + "|" +
+    row.items.map((v) => v.id + (opts.watched && opts.watched.has(v.id) ? "*" : "")).join(",");
 }
 
-function renderRow(row, cols, ghost) {
+function renderRow(row, cols, ghost, opts = {}) {
   const sec = el("div", "shelf");
   const books = el("div", "books covers");
-  row.items.forEach((v, i) => books.appendChild(coverEl(v, ghost, cols, i)));
+  row.items.forEach((v) => books.appendChild(coverEl(v, ghost, cols, opts)));
   sec.append(books, el("div", "plank"));
   return sec;
 }
@@ -531,43 +546,54 @@ const appear = new IntersectionObserver((entries) => {
   entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); appear.unobserve(e.target); } });
 }, { rootMargin: "0px 0px -6% 0px" });
 
-function availWidth() {
+function availWidth(container) {
   const padding = window.innerWidth <= 700 ? 12 : 28;
-  return Math.max(200, shelvesEl.clientWidth - padding);
+  // gizli bir bölmenin genişliği 0 görünür; o zaman sayfa genişliğinden hesapla
+  const w = (container || shelvesEl).clientWidth ||
+    Math.min(1560, document.documentElement.clientWidth) - (window.innerWidth <= 700 ? 24 : 56);
+  return Math.max(200, w - padding);
 }
 
-function layout() {
-  const cols = columns();
-  const rows = computeRows(allVideos, cols);
-  const kids = [...shelvesEl.querySelectorAll(":scope > .shelf.real")];
-  shelvesEl.querySelectorAll(":scope > .shelf.ghostrow").forEach((n) => n.remove());
+// Verilen videoları verilen kaba raflar halinde dizer; değişmeyen raflara dokunmaz
+function layoutInto(container, videos, opts = {}) {
+  const cols = columns(container);
+  const rows = computeRows(videos, cols);
+  const kids = [...container.querySelectorAll(":scope > .shelf.real")];
+  container.querySelectorAll(":scope > .shelf.ghostrow").forEach((n) => n.remove());
   rows.forEach((row, idx) => {
-    const sig = rowSig(row, cols);
+    const sig = rowSig(row, cols, opts);
     const old = kids[idx];
     if (old && old.dataset.sig === sig) return;
-    const node = renderRow(row, cols, false);
+    const node = renderRow(row, cols, false, opts);
     node.classList.add("real");
     node.dataset.sig = sig;
     if (old) { node.classList.add("in"); old.replaceWith(node); kids[idx] = node; }
-    else { shelvesEl.appendChild(node); appear.observe(node); }
+    else { container.appendChild(node); appear.observe(node); }
   });
   kids.slice(rows.length).forEach((n) => n.remove());
 }
 
-function showGhosts(count) {
-  const cols = columns();
+function layout() { layoutInto(shelvesEl, allVideos); }
+
+function showGhosts(count, container) {
+  const box = container || shelvesEl;
+  const cols = columns(box);
   for (let r = 0; r < count; r++) {
     const fake = Array.from({ length: cols }, (_, k) => ({ id: "ghost" + r + "_" + k }));
     const node = renderRow({ items: fake }, cols, true);
     node.classList.add("ghostrow", "in");
-    shelvesEl.appendChild(node);
+    box.appendChild(node);
   }
 }
 
 let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { hidePeek(); layout(); }, 150);
+  resizeTimer = setTimeout(() => {
+    hidePeek();
+    if (!$("discoverView").hidden) layout();
+    if (window.onGroupsResize) window.onGroupsResize();
+  }, 150);
 });
 
 /* ================= Önizleme kartı ================= */
@@ -733,7 +759,7 @@ async function rebuild(force) {
 
   S = await sync.get();
   applyTheme();
-  if (force) { await local.del("histCache"); await local.del("subsCache"); }
+  if (force) { await local.del("histCache"); await local.del("subsCache2"); }
 
   showGhosts(3);
   setFooter("loading");
@@ -866,6 +892,7 @@ $("saveSettings").addEventListener("click", async () => {
   await sync.set(data);
   closeSettings();
   rebuild(false);
+  if (window.onGroupsSettings) window.onGroupsSettings();
 });
 
 $("clearSearches").addEventListener("click", async () => {
@@ -876,6 +903,9 @@ $("clearDismissed").addEventListener("click", async () => {
   await local.set("dismissed", []);
   toast("“İlgilenmiyorum” listesi sıfırlandı.");
 });
-$("refresh").addEventListener("click", () => rebuild(true));
+$("refresh").addEventListener("click", () => {
+  if (window.groupsActive && window.groupsActive()) window.groupsRefresh();
+  else rebuild(true);
+});
 
 rebuild(false);

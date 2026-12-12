@@ -14,17 +14,69 @@
       <span class="brand-name">YouExplorer</span>
       <span class="pixel-logo" id="pixelLogo" role="img" aria-label="YouExplorer"></span>
     </div>
+    <nav class="tabs" role="tablist" aria-label="Bölümler">
+      <button class="tab active" role="tab" data-view="discover" aria-selected="true">Keşif</button>
+      <button class="tab" role="tab" data-view="groups" aria-selected="false">Gruplar</button>
+    </nav>
     <div class="top-actions">
       <button class="btn" id="refresh" title="Rafları yeniden diz" aria-label="Yeniden diz">↻<span class="bl"> Yeniden diz</span></button>
       <button class="btn btn-dark" id="openSettings" title="Ayarlar" aria-label="Ayarlar">⚙<span class="bl"> Ayarlar</span></button>
     </div>
   </header>
 
-  <main class="bookcase">
+  <main class="bookcase" id="discoverView">
     <div id="shelves"></div>
     <div id="sentinel"></div>
     <div id="footer" class="footer"></div>
   </main>
+
+  <section class="groups-view" id="groupsView" hidden>
+    <div class="tray-wrap" id="trayWrap">
+      <div class="tray-head">
+        <span class="tray-title">Aboneliklerin</span>
+        <input class="tray-search" id="traySearch" type="search" placeholder="Kanal ara…" aria-label="Kanal ara">
+        <span class="tray-hint" id="trayHint">Profil resimlerini aşağıdaki gruplara sürükle</span>
+      </div>
+      <div class="tray" id="tray" aria-label="Abone olduğun kanallar"></div>
+    </div>
+
+    <div class="bookcase groups-body" id="groupsHome">
+      <div class="groups-head">
+        <h2>Gruplarım</h2>
+        <button class="btn" id="newGroup">＋ Yeni grup</button>
+      </div>
+      <div class="group-grid" id="groupGrid"></div>
+    </div>
+
+    <div class="bookcase" id="groupDetail" hidden>
+      <div class="gd-head">
+        <button class="btn btn-dark" id="gdBack">← Gruplar</button>
+        <h2 id="gdTitle"></h2>
+        <div class="gd-controls">
+          <div class="seg" role="group" aria-label="Sıralama">
+            <button data-sort="new" class="on">En yeni</button>
+            <button data-sort="mix">Karışık</button>
+          </div>
+          <label class="opt inline"><input type="checkbox" id="gdHideWatched"> İzlediklerimi gizle</label>
+        </div>
+      </div>
+      <div class="gd-members" id="gdMembers"></div>
+      <div id="gdShelves"></div>
+      <div id="gdSentinel"></div>
+      <div id="gdFooter" class="footer"></div>
+    </div>
+  </section>
+
+  <div class="modal" id="groupModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="gmTitle">
+      <h3 id="gmTitle">Yeni grup</h3>
+      <input id="gmName" maxlength="40" placeholder="Örn. Teknoloji" autocomplete="off">
+      <div class="modal-acts">
+        <button class="btn btn-dark" id="gmCancel">İptal</button>
+        <button class="btn" id="gmOk">Oluştur</button>
+      </div>
+    </div>
+  </div>
 
   <div class="peek" id="peek" role="dialog" aria-hidden="true"></div>
 
@@ -87,5 +139,6 @@
   <div class="credit">made by Ahmet Alp Altın</div>
   <div class="toast" id="toast"></div>
   <script src="app.js"></script>
+  <script src="groups.js"></script>
 </body>
 </html>

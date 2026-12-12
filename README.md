@@ -22,6 +22,7 @@ YouTube'un ana sayfası bir süre sonra hep aynı kanalları, izlediğin videola
 - **Kişisel raflar:** İzleme geçmişine ve arattığın şeylere bakarak benzer ve yeni çıkmış videoları bulur, kapaklarıyla birlikte raflara dizer. Aşağı kaydırdıkça yeni raflar gelir.
 - **Gerçekten yeni:** İzlediğin videoları ve (istersen) abone olduğun kanalları raflarda göstermez. Hiç izlemediğin kanallar **"yeni kanal"** etiketiyle işaretlenir.
 - **Sen karar verirsin:** Her kapakta **İlgilenmiyorum** ve **Kanalı gizle** düğmeleri vardır, ikisi de geri alınabilir.
+- **Gruplar:** Abone olduğun kanalları kendi gruplarına ayır (Teknoloji, Müzik, Belgesel…). Üstteki şeritten kanalların yuvarlak profil resimlerini gruplara sürükle; bir gruba girince **sadece o kanalların** videolarını raflarda gör. "En yeni" ya da "Karışık" sıralayabilir, izlediklerini gizleyebilir, tek bir kanala odaklanabilirsin.
 - **YouTube'da temizlik:** YouTube sayfasında izlenmiş videoları, istemediğin kanalları, belirli kelimeleri içeren başlıkları ve Shorts'ları gizler.
 - **İki tema:** Turuncu piksel/terminal teması (varsayılan) ve klasik ahşap kütüphane teması.
 
@@ -54,6 +55,7 @@ Edge, Brave ve diğer Chromium tabanlı tarayıcılarda da aynı şekilde çalı
 | Dosya | Görevi |
 |---|---|
 | `app.html`, `app.css`, `app.js` | Raflı uygulama arayüzü ve öneri mantığı |
+| `groups.js` | Abonelik grupları: sürükle-bırak, grup videoları |
 | `content.js` | YouTube sayfasında çalışır: temizlik yapar, aramaları kaydeder, uygulamanın oturumla veri okumasına aracılık eder |
 | `background.js` | Simgeye tıklanınca uygulamayı açar |
 | `icons/` | Eklenti simgeleri |
@@ -68,6 +70,7 @@ Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; ayn
 ## Bilinen sınırlamalar
 
 - YouTube'un resmî API'si izleme geçmişini dışarıya vermediği için eklenti YouTube sayfalarının yapısını okur. YouTube tasarımını değiştirirse bazı özellikler çalışmayabilir.
+- Gruplarda kanal başına en yeni ~30 video gösterilir (YouTube kanal sayfasının ilk sayfası).
 - Mobil YouTube uygulamasında çalışmaz, yalnızca masaüstü tarayıcıda çalışır.
 
 ## Lisans
@@ -81,7 +84,7 @@ Yazılım "olduğu gibi" sunulur, hiçbir garanti verilmez. Kullanımından doğ
 <details>
 <summary><b>English</b></summary>
 
-**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
+**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, lets you sort your subscriptions into drag-and-drop groups and browse one group's videos at a time, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
 
 **Install:** download this repository → open `chrome://extensions` → enable *Developer mode* → *Load unpacked* → select this folder. You must be signed in to youtube.com in the same browser.
 
