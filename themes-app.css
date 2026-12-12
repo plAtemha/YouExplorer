@@ -1,0 +1,171 @@
+/*
+  YouExplorer — themes.css'teki temaları uygulamaya bağlar.
+  Temalar <body data-theme="…" class="vt yx-root"> ile açılır; renk ve yazı tipleri themes.css'teki
+  değişkenlerden (--bg, --surface, --text, --accent, --accent-2, --font-head, --font-body) gelir.
+  Buradaki her kural "body.vt" ile başlar, yani piksel ve klasik temaya dokunmaz.
+*/
+
+/* Atkinson Hyperlegible kalın (başlıklar için; themes.css yalnızca 400'ü tanımlıyor) */
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/atkinson-hyperlegible-latin-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/atkinson-hyperlegible-latin-ext-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* ---------- Temaya özel ek değerler ---------- */
+[data-theme="kasif"]    { --on-accent: #0F172A; --radius: 12px; }
+[data-theme="sinema"]   { --on-accent: #FFFFFF; --radius: 4px;  --head-case: uppercase; --head-track: 1.5px; }
+[data-theme="vhs"]      { --on-accent: #111111; --radius: 0px; }
+[data-theme="acik"]     { --on-accent: #FFFFFF; --radius: 12px; }
+[data-theme="pastel"]   { --on-accent: #FFFFFF; --radius: 16px; }
+[data-theme="kontrast"] { --on-accent: #000000; --radius: 4px; }
+
+body.vt {
+  --muted: color-mix(in srgb, var(--text) 68%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--text) 32%, transparent);
+  --shadow: 0 10px 28px color-mix(in srgb, #000 28%, transparent);
+  background: var(--bg);
+  background-image: none;
+  color: var(--text);
+  font-family: var(--font-body);
+}
+body.vt[data-theme="kontrast"] { --muted: #E5E5E5; --line: #FFFFFF; --line-strong: #FFFFFF; }
+body.vt[data-theme="acik"], body.vt[data-theme="pastel"] { --shadow: 0 8px 24px color-mix(in srgb, var(--text) 12%, transparent); }
+/* Retro VHS: hafif tarama çizgileri */
+body.vt[data-theme="vhs"] {
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+}
+
+body.vt h1, body.vt h2, body.vt h3,
+body.vt .brand-name, body.vt .gc-name, body.vt .ge-title, body.vt .group-title,
+body.vt .tray-title, body.vt .notice h3, body.vt .modal-box h3 {
+  font-family: var(--font-head);
+  text-transform: var(--head-case, none);
+  letter-spacing: var(--head-track, normal);
+}
+body.vt :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+body.vt[data-theme="kontrast"] :focus-visible { outline-width: 4px; }
+
+/* ---------- Üst çubuk ---------- */
+body.vt .topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+body.vt .brand-name { color: var(--text); font-size: 24px; font-weight: 700; }
+body.vt[data-theme="sinema"] .brand-name { font-size: 30px; font-weight: 400; }
+body.vt[data-theme="vhs"] .brand-name { color: var(--accent); }
+body.vt .tabs { background: color-mix(in srgb, var(--text) 7%, transparent); border-radius: var(--radius); }
+body.vt .tab { color: var(--muted); border-radius: calc(var(--radius) * .7); font-family: var(--font-body); }
+body.vt .tab:hover { color: var(--text); }
+body.vt .tab.active { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+
+/* ---------- Düğmeler ---------- */
+body.vt .btn {
+  font-family: var(--font-body); font-weight: 700;
+  background: var(--accent); color: var(--on-accent);
+  border: 1px solid var(--accent); border-radius: var(--radius);
+  box-shadow: none;
+}
+body.vt .btn:hover { filter: brightness(1.08); }
+body.vt .btn:active { transform: translateY(1px); box-shadow: none; }
+body.vt .btn-dark { background: transparent; color: var(--text); border-color: var(--line-strong); }
+body.vt .btn-dark:hover { background: color-mix(in srgb, var(--text) 8%, transparent); filter: none; }
+body.vt .btn-esc { background: transparent; color: var(--accent); border-color: var(--accent); }
+body.vt .btn-esc:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+body.vt .btn-esc.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+body.vt .btn-esc.on::before { background: var(--on-accent); border-radius: 50%; }
+body.vt[data-theme="kontrast"] .btn { border-width: 2px; }
+
+/* ---------- Raflar ---------- */
+body.vt .plank {
+  height: 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 55%, var(--surface));
+  box-shadow: 0 10px 18px -8px color-mix(in srgb, #000 45%, transparent);
+}
+body.vt[data-theme="vhs"] .plank { border-radius: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--accent) 0 12px, var(--accent-2) 12px 24px); }
+body.vt[data-theme="sinema"] .plank { height: 4px; border-radius: 0; background: var(--accent); }
+body.vt[data-theme="kontrast"] .plank { height: 4px; border-radius: 0; background: #FFFFFF; box-shadow: none; }
+
+body.vt .cover {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow); transform: none;
+}
+body.vt .cover:hover, body.vt .cover:focus-visible { transform: translateY(-6px); border-color: var(--accent); box-shadow: 0 16px 34px color-mix(in srgb, #000 35%, transparent); }
+body.vt[data-theme="kontrast"] .cover { border: 2px solid #FFFFFF; box-shadow: none; }
+body.vt .cimg { border: 0; border-radius: 0; background: color-mix(in srgb, var(--text) 10%, var(--surface)); }
+body.vt .cimg .len { background: rgba(0,0,0,.82); color: #fff; border-radius: 4px; font-family: var(--font-body); }
+body.vt .clabel { background: var(--surface); color: var(--text); box-shadow: none; }
+body.vt .ctitle { font-family: var(--font-body); font-weight: 700; color: var(--text); }
+body.vt .cmeta, body.vt .cmeta2 { color: var(--muted); }
+body.vt .cover .new-ch { background: var(--accent-2); color: #111; border-radius: 999px; }
+body.vt[data-theme="pastel"] .cover .new-ch { background: var(--accent-2); color: #3B2360; }
+body.vt .cacts button { background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--text); border: 1px solid var(--line-strong); border-radius: calc(var(--radius) * .6); }
+body.vt .cacts button:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+body.vt .cover.ghost { background: color-mix(in srgb, var(--text) 10%, var(--bg)); }
+body.vt .seen-badge { background: rgba(0,0,0,.8); color: #fff; border-radius: 4px; }
+
+/* kaçış */
+body.vt .esc-badge { background: var(--accent); color: var(--on-accent); border-radius: 999px; box-shadow: none; font-family: var(--font-body); }
+body.vt .esc-badge.pure { background: var(--accent-2); color: #111; }
+body.vt .cover.is-esc { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+body.vt .cover.is-esc .clabel { box-shadow: inset 0 3px 0 var(--accent); }
+body.vt .cesc { color: var(--accent) !important; }
+body.vt .pure-banner { background: var(--surface); color: var(--text); border: 1px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); }
+body.vt .pure-banner strong { color: var(--accent); font-family: var(--font-head); }
+
+/* bilgi kartı, alt yazı, bildirim, imza */
+body.vt .notice { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+body.vt .notice h3 { color: var(--accent); }
+body.vt .notice p, body.vt .footer { color: var(--muted); }
+body.vt .toast { background: var(--surface); color: var(--text); border: 1px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); }
+body.vt .toast button { color: var(--accent); font-family: var(--font-body); }
+body.vt .credit { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; font-family: var(--font-body); font-style: normal; }
+
+/* ---------- Ayarlar ---------- */
+body.vt .drawer { background: var(--surface); color: var(--text); border-left: 1px solid var(--line); box-shadow: -14px 0 40px color-mix(in srgb, #000 35%, transparent); }
+body.vt .drawer h2 { color: var(--text); font-family: var(--font-head); }
+body.vt .icon-btn { color: var(--text); }
+body.vt .group { border-top: 1px solid var(--line); }
+body.vt .group-title { color: var(--accent); }
+body.vt .drawer .hint, body.vt .legal, body.vt .range-ends { color: var(--muted); }
+body.vt .drawer textarea, body.vt .drawer select, body.vt .drawer input[type=number] {
+  background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: calc(var(--radius) * .6); font-family: var(--font-body);
+}
+body.vt .drawer input[type=checkbox], body.vt #adventure { accent-color: var(--accent); }
+body.vt .esc-status { background: var(--bg); color: var(--muted); border: 1px solid var(--line); border-radius: calc(var(--radius) * .6); }
+
+/* ---------- Gruplar ---------- */
+body.vt .tray-wrap { background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
+body.vt .tray-title { color: var(--text); }
+body.vt .tray-hint, body.vt .tray-empty { color: var(--muted); }
+body.vt .tray-search { background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: calc(var(--radius) * .6); }
+body.vt .tray-item { color: var(--text); }
+body.vt .av { background: color-mix(in srgb, var(--text) 12%, var(--surface)); border: 2px solid var(--accent); box-shadow: none; }
+body.vt .av-letter { color: var(--text); font-family: var(--font-head); }
+body.vt .tray-item.grouped .av::after { background: var(--accent-2); border-color: var(--surface); }
+body.vt .tray-item.picked .av { outline: 3px solid var(--accent-2); }
+body.vt .tray-wrap.drop-over { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+body.vt .groups-head h2, body.vt .gd-head h2 { color: var(--text); font-family: var(--font-head); }
+body.vt .groups-empty { border: 2px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); }
+body.vt .ge-title { color: var(--text); }
+body.vt .gcard { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+body.vt .gcard:hover, body.vt .gcard:focus-visible { border-color: var(--accent); transform: translateY(-4px); }
+body.vt .gcard.drop-over, body.vt.has-picked .gcard { border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+body.vt .gc-name { color: var(--text); }
+body.vt .gc-count { color: var(--muted); }
+body.vt .gc-tool { background: transparent; color: var(--muted); border: 1px solid var(--line-strong); border-radius: calc(var(--radius) * .5); }
+body.vt .gc-tool:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+body.vt .gc-drop { border: 1px dashed var(--line-strong); border-radius: calc(var(--radius) * .6); color: var(--muted); }
+body.vt .gc-x { background: var(--accent); color: var(--on-accent); }
+body.vt .gc-open { color: var(--accent); }
+body.vt .seg { background: color-mix(in srgb, var(--text) 7%, transparent); border-radius: var(--radius); }
+body.vt .seg button { color: var(--muted); border-radius: calc(var(--radius) * .7); font-family: var(--font-body); }
+body.vt .seg button.on { background: var(--accent); color: var(--on-accent); }
+body.vt .chip { color: var(--text); border: 1px solid var(--line-strong); border-radius: 999px; font-family: var(--font-body); }
+body.vt .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+body.vt .gd-members.drop-over { border-color: var(--accent); }
+
+/* ---------- Pencere ---------- */
+body.vt .modal-box { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 24px 60px color-mix(in srgb, #000 45%, transparent); }
+body.vt .modal-box h3 { color: var(--text); }
+body.vt .modal-box input { background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: calc(var(--radius) * .6); font-family: var(--font-body); }
+body.vt .modal-box input:focus { outline: 3px solid var(--accent); }

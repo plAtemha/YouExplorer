@@ -24,7 +24,7 @@ YouTube'un ana sayfası bir süre sonra hep aynı kanalları, izlediğin videola
 - **Sen karar verirsin:** Her kapakta **İlgilenmiyorum** ve **Kanalı gizle** düğmeleri vardır, ikisi de geri alınabilir.
 - **Gruplar:** Abone olduğun kanalları kendi gruplarına ayır (Teknoloji, Müzik, Belgesel…). Üstteki şeritten kanalların yuvarlak profil resimlerini gruplara sürükle; bir gruba girince **sadece o kanalların** videolarını raflarda gör. "En yeni" ya da "Karışık" sıralayabilir, izlediklerini gizleyebilir, tek bir kanala odaklanabilirsin.
 - **YouTube'da temizlik:** YouTube sayfasında izlenmiş videoları, istemediğin kanalları, belirli kelimeleri içeren başlıkları ve Shorts'ları gizler.
-- **İki tema:** Turuncu piksel/terminal teması (varsayılan) ve klasik ahşap kütüphane teması.
+- **Sekiz tema:** Turuncu piksel/terminal (varsayılan), klasik ahşap kütüphane, Kaşif Haritası, Sinema Afişi, Retro VHS, Minimal Açık, Pastel Keşif ve Yüksek Kontrast. Yazı tipleri eklentinin içinde gelir, hiçbir yazı tipi sunucusuna bağlanılmaz.
 
 ## Kurulum
 
@@ -116,6 +116,8 @@ Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; ayn
 ## Lisans
 
 [MIT](LICENSE) © 2026 Ahmet Alp Altın
+
+`fonts/` klasöründeki yazı tipleri (Sora, Inter, Bebas Neue, Pixelify Sans, IBM Plex Mono, Fraunces, Manrope, Atkinson Hyperlegible) kendi lisanslarıyla (SIL Open Font License 1.1) gelir; lisans metinleri aynı klasörde.
 
 Yazılım "olduğu gibi" sunulur, hiçbir garanti verilmez. Kullanımından doğan sorumluluk kullanıcıya aittir. Kullanırken YouTube'un Hizmet Şartları'na uymak kullanıcının sorumluluğundadır.
 

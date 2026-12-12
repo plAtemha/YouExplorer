@@ -1,0 +1,141 @@
+/*
+  YouTube keşif eklentisi - temalar ve yazı tipleri
+  Temalar: Kaşif Haritası, Sinema Afişi, Retro VHS, Minimal Açık, Pastel Keşif, Yüksek Kontrast
+
+  Kullanım:
+  1. Kapsayıcı öğeye hem data-theme hem lang="tr" ekleyin:
+       container.setAttribute("data-theme", "kasif");
+       container.setAttribute("lang", "tr");
+     lang="tr" olmazsa büyük harfli başlıklarda "i" -> "I" olur, doğrusu "İ".
+  2. Kapsayıcıya "yx-root" sınıfını verin (ya da kendi sınıf adınızla değiştirin).
+  3. Fontlar: fontsource paketlerinden (@fontsource / @fontsource-variable) latin ve latin-ext
+     dosyalarını (.woff2) fonts/ klasörüne kopyalayın. YouTube'un CSP'si Google Fonts CDN'ini
+     engelleyebildiği için fontları eklentinin içinde paketlemek gerekir.
+     manifest.json içinde "web_accessible_resources" altına fonts/* ekleyin.
+*/
+
+/* ---------- Yazı tipleri (latin + latin-ext) ---------- */
+
+/* Sora - variable */
+@font-face { font-family: "Sora"; src: url("fonts/sora-latin.woff2") format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sora"; src: url("fonts/sora-latin-ext.woff2") format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Inter - variable */
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Bebas Neue - tek ağırlık (400) */
+@font-face { font-family: "Bebas Neue"; src: url("fonts/bebas-neue-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Bebas Neue"; src: url("fonts/bebas-neue-latin-ext.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Pixelify Sans - variable (400-700) - VT323 yerine, Türkçe karakterleri destekliyor */
+@font-face { font-family: "Pixelify Sans"; src: url("fonts/pixelify-sans-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Pixelify Sans"; src: url("fonts/pixelify-sans-latin-ext.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* IBM Plex Mono - 400 */
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-ext.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Fraunces - variable */
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Manrope - variable */
+@font-face { font-family: "Manrope"; src: url("fonts/manrope-latin.woff2") format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope"; src: url("fonts/manrope-latin-ext.woff2") format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Atkinson Hyperlegible - 400 (italik ve kalın için ayrı dosya eklenebilir) */
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/atkinson-hyperlegible-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/atkinson-hyperlegible-latin-ext.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* ---------- Temalar ---------- */
+
+/* 1. Kaşif Haritası - Sora + Inter */
+[data-theme="kasif"] {
+  --bg: #0F172A;
+  --surface: #1E293B;
+  --text: #E2E8F0;
+  --accent: #2DD4BF;
+  --accent-2: #FBBF24;
+  --font-head: "Sora", sans-serif;
+  --font-body: "Inter", sans-serif;
+}
+
+/* 2. Sinema Afişi - Bebas Neue (başlık) + Inter (gövde) */
+[data-theme="sinema"] {
+  --bg: #0B0B0F;
+  --surface: #17171D;
+  --text: #FAF7F2;
+  --accent: #DC2626;
+  --accent-2: #FAF7F2;
+  --font-head: "Bebas Neue", sans-serif;
+  --font-body: "Inter", sans-serif;
+}
+
+/* 3. Retro VHS - Pixelify Sans (başlık) + IBM Plex Mono (gövde) */
+[data-theme="vhs"] {
+  --bg: #111111;
+  --surface: #1B1B1B;
+  --text: #F5F5F5;
+  --accent: #F97316;
+  --accent-2: #FDE047;
+  --font-head: "Pixelify Sans", monospace;
+  --font-body: "IBM Plex Mono", monospace;
+}
+
+/* 5. Minimal Açık - Manrope (tek aile). Vurgu rengi metin için koyulaştırıldı (#0369A1). */
+[data-theme="acik"] {
+  --bg: #F5F5F4;
+  --surface: #FFFFFF;
+  --text: #1C1917;
+  --accent: #0369A1;
+  --accent-2: #0369A1;
+  --font-head: "Manrope", sans-serif;
+  --font-body: "Manrope", sans-serif;
+}
+
+/* 6. Pastel Keşif - Fraunces (başlık) + Manrope (gövde). Metin için koyu mor kullanıldı. */
+[data-theme="pastel"] {
+  --bg: #FDF2F8;
+  --surface: #FFFFFF;
+  --text: #3B2360;
+  --accent: #7C3AED;
+  --accent-soft: #C4B5FD;
+  --accent-2: #FDBA74;
+  --font-head: "Fraunces", serif;
+  --font-body: "Manrope", sans-serif;
+}
+
+/* 7. Yüksek Kontrast - Atkinson Hyperlegible (tek aile) */
+[data-theme="kontrast"] {
+  --bg: #000000;
+  --surface: #000000;
+  --text: #FFFFFF;
+  --accent: #FACC15;
+  --accent-2: #FACC15;
+  --font-head: "Atkinson Hyperlegible", sans-serif;
+  --font-body: "Atkinson Hyperlegible", sans-serif;
+}
+
+/* ---------- Ortak uygulama ---------- */
+
+.yx-root {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.yx-root h1,
+.yx-root h2,
+.yx-root h3 {
+  font-family: var(--font-head);
+}
+
+.yx-root a,
+.yx-root .yx-accent {
+  color: var(--accent);
+}
+
+.yx-root .yx-card {
+  background: var(--surface);
+}

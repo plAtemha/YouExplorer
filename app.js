@@ -717,10 +717,15 @@ function pixelIconSVG() {
 $("appIcon").innerHTML = pixelIconSVG();
 
 
+const VAR_THEMES = ["kasif", "sinema", "vhs", "acik", "pastel", "kontrast"]; // themes.css'teki temalar
 function applyTheme() {
-  const t = S.theme === "classic" ? "classic" : "pixel";
+  const t = VAR_THEMES.includes(S.theme) || S.theme === "classic" ? S.theme : "pixel";
+  const vt = VAR_THEMES.includes(t);
   document.body.classList.toggle("pixel", t === "pixel");
-  PALETTE = PALETTES[t];
+  document.body.classList.toggle("vt", vt);
+  document.body.classList.toggle("yx-root", vt);
+  if (vt) document.body.dataset.theme = t; else delete document.body.dataset.theme;
+  PALETTE = PALETTES[t === "pixel" ? "pixel" : "classic"];
 }
 
 function hash(s) {
