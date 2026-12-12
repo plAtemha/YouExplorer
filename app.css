@@ -633,3 +633,36 @@ body.pixel .modal-box input:focus { outline: 2px solid var(--px); }
   .top-actions { order: 2; }
   .tabs { order: 3; }
 }
+
+/* =====================================================================
+   KAÇIŞ
+   ===================================================================== */
+.esc-badge {
+  position: absolute; left: 6px; top: 6px; z-index: 1;
+  font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 4px; background: #2f4b5f; color: #efe3c2;
+  box-shadow: 0 2px 0 rgba(0,0,0,.35);
+}
+.cover.is-esc .clabel { box-shadow: inset 0 3px 0 #2f4b5f; }
+.cesc { color: #2f4b5f !important; font-weight: 700; opacity: 1 !important; }
+.btn-esc { background: #2f4b5f; color: #efe3c2; box-shadow: inset 0 3px 0 #4a6677, 0 3px 0 #1d3242; }
+.btn-esc:active { box-shadow: inset 0 3px 0 #4a6677, 0 1px 0 #1d3242; }
+label.opt.col { flex-direction: column; align-items: stretch; gap: 8px; }
+#adventure { width: 100%; accent-color: var(--wood); }
+.range-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; opacity: .7; }
+#advValue { font-weight: 700; opacity: 1; text-align: center; }
+.esc-status { font-size: 12.5px; line-height: 1.5; margin-top: 8px; padding: 10px 12px; border-radius: 6px; background: rgba(0,0,0,.25); }
+
+body.pixel .esc-badge { border-radius: 0; background: #6A9BCC; color: var(--px-bg); font-family: inherit; box-shadow: 2px 2px 0 var(--px-bg), 3px 3px 0 #6A9BCC; }
+body.pixel .cover.is-esc { border-color: #3F5D7A; }
+body.pixel .cover.is-esc:hover, body.pixel .cover.is-esc:focus-visible {
+  border-color: #6A9BCC;
+  box-shadow: 4px 4px 0 var(--px-bg), 5px 5px 0 #6A9BCC, 8px 8px 0 var(--px-bg), 9px 9px 0 #6A9BCC;
+}
+body.pixel .cover.is-esc .clabel { box-shadow: none; }
+body.pixel .cesc { color: #6A9BCC !important; }
+body.pixel .btn-esc { background: var(--px-bg); color: #6A9BCC; border-color: #6A9BCC;
+  box-shadow: 3px 3px 0 var(--px-bg), 4px 4px 0 #6A9BCC, 6px 6px 0 var(--px-bg), 7px 7px 0 #6A9BCC; }
+body.pixel .btn-esc:hover { background: #6A9BCC; color: var(--px-bg); }
+body.pixel #adventure { accent-color: var(--px); }
+body.pixel .esc-status { border-radius: 0; border: 1px dashed #3D3D3A; background: var(--px-bg); color: var(--px-muted); }

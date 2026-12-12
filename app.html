@@ -19,6 +19,7 @@
       <button class="tab" role="tab" data-view="groups" aria-selected="false">Gruplar</button>
     </nav>
     <div class="top-actions">
+      <button class="btn btn-esc" id="escapeBtn" title="Öneriler bir konuya sıkıştıysa beni buradan çıkar" aria-label="Beni buradan çıkar">↗<span class="bl"> Beni çıkar</span></button>
       <button class="btn" id="refresh" title="Rafları yeniden diz" aria-label="Yeniden diz">↻<span class="bl"> Yeniden diz</span></button>
       <button class="btn btn-dark" id="openSettings" title="Ayarlar" aria-label="Ayarlar">⚙<span class="bl"> Ayarlar</span></button>
     </div>
@@ -97,6 +98,16 @@
     </div>
 
     <div class="group">
+      <div class="group-title">Kaçış</div>
+      <label class="opt col" for="adventure">Maceracılık
+        <input type="range" id="adventure" min="0" max="100" step="5">
+        <span class="range-ends"><span>Tanıdık</span><span id="advValue"></span><span>Maceracı</span></span>
+      </label>
+      <div class="hint">Öneriler bir konuya sıkışınca seni oradan çıkaran videolar ana raflara “kaçış” etiketiyle karışır. Tanıdık: komşu konular · Maceracı: bambaşka alanlar.</div>
+      <div class="esc-status" id="escStatus"></div>
+    </div>
+
+    <div class="group">
       <div class="group-title">Raflar</div>
       <label class="opt"><input type="checkbox" id="excludeSubs"> Abone olduğum kanalları raflarda gösterme</label>
       <label class="opt">Aramalardan gelen videolar ne kadar yeni olsun:
@@ -141,6 +152,7 @@
   <div class="credit">made by Ahmet Alp Altın</div>
   <div class="toast" id="toast"></div>
   <script src="app.js"></script>
+  <script src="escape.js"></script>
   <script src="groups.js"></script>
 </body>
 </html>

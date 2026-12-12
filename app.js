@@ -9,7 +9,8 @@ const DEFAULTS = {
   keywords: [],
   excludeSubs: true,
   period: "month",
-  theme: "pixel"
+  theme: "pixel",
+  adventure: 40
 };
 const PERIODS = { week: "EgIIAw%3D%3D", month: "EgIIBA%3D%3D", year: "EgIIBQ%3D%3D", any: "" };
 const SHELF_MAX = 14, SHELF_MIN = 4, PER_CHANNEL = 2;
@@ -307,11 +308,12 @@ function saveLearning() {
 }
 
 function recordImpression(id) {
-  if (!id || impThisRun.has(id)) return;
+  if (!id || impThisRun.has(id)) return false;
   impThisRun.add(id);
   const im = learn.imp[id] || [0, 0];
   learn.imp[id] = [im[0] + 1, Date.now()];
   saveLearning();
+  return true;
 }
 
 function noveltyScore(v) {
@@ -589,6 +591,12 @@ function coverEl(v, ghost, cols, opts = {}) {
     img.src = `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`;
     box.appendChild(img);
     if (v.length) box.appendChild(el("span", "len", v.length));
+    if (v.esc && !opts.group) {
+      const b = el("span", "esc-badge", "kaçış");
+      b.title = "Kaçış: " + v.esc.label;
+      box.appendChild(b);
+      c.classList.add("is-esc");
+    }
     if (opts.group && opts.watched && opts.watched.has(v.id)) { c.classList.add("seen"); box.appendChild(el("span", "seen-badge", "izlendi")); }
   }
   if (!ghost && !opts.group) {
@@ -609,7 +617,8 @@ function coverEl(v, ghost, cols, opts = {}) {
   const meta = el("div", "cmeta", ghost ? "" : v.channel);
   if (!ghost && !opts.group && ctx && !isKnownChannel(v)) meta.appendChild(el("span", "new-ch", "yeni kanal"));
   lab.appendChild(meta);
-  if (!ghost && v.meta) lab.appendChild(el("div", "cmeta2", v.meta));
+  if (!ghost && v.esc && !opts.group) lab.appendChild(el("div", "cmeta2 cesc", "↗ " + v.esc.label));
+  else if (!ghost && v.meta) lab.appendChild(el("div", "cmeta2", v.meta));
   c.appendChild(lab);
 
   if (ghost) return c;
@@ -624,7 +633,7 @@ function coverEl(v, ghost, cols, opts = {}) {
 
 function rowSig(row, cols, opts = {}) {
   return S.theme + "|" + cols + "|" + (opts.group ? "g" : "d") + "|" +
-    row.items.map((v) => v.id + (opts.watched && opts.watched.has(v.id) ? "*" : "")).join(",");
+    row.items.map((v) => v.id + (v.esc ? "e" : "") + (opts.watched && opts.watched.has(v.id) ? "*" : "")).join(",");
 }
 
 function renderRow(row, cols, ghost, opts = {}) {
@@ -640,7 +649,9 @@ const appear = new IntersectionObserver((entries) => {
     if (!e.isIntersecting) return;
     e.target.classList.add("in");
     appear.unobserve(e.target);
-    if (e.target.closest("#shelves")) e.target.querySelectorAll(".cover[data-vid]").forEach((c) => recordImpression(c.dataset.vid));
+    if (e.target.closest("#shelves")) e.target.querySelectorAll(".cover[data-vid]").forEach((c) => {
+      if (recordImpression(c.dataset.vid) && window.Escape) Escape.onImpression(allVideos.find((x) => x.id === c.dataset.vid));
+    });
   });
 }, { rootMargin: "0px 0px -6% 0px" });
 
@@ -760,6 +771,7 @@ function showPeek(s, v) {
 
 function openVideo(v) {
   ctx.watched.add(v.id);
+  if (window.Escape && !$("discoverView").hidden) Escape.onOpen(v);
   window.open(`${YT}/watch?v=${encodeURIComponent(v.id)}`, "_blank", "noopener");
 }
 
@@ -805,7 +817,10 @@ async function loadMore() {
       if (!allVideos.length && lists.length === 1) break; // ilk rafları hızlı göster
     }
     if (lists.length) {
-      allVideos.push(...interleave(lists));
+      let merged = interleave(lists);
+      if (window.Escape) merged = await Escape.mix(merged, gen);
+      if (gen !== generation) return;
+      allVideos.push(...merged);
       layout();
     }
     if (!queue.length) done = true;
@@ -883,6 +898,7 @@ async function rebuild(force) {
     histChannels: new Set(history.map((v) => norm(v.channel)).filter(Boolean)),
     topics: topKeywords(history, 14)
   };
+  if (window.Escape) Escape.reset();
 
   if (loggedIn === false && !searches.length) {
     shelvesEl.replaceChildren(notice(
@@ -986,6 +1002,9 @@ function openSettings() {
   $("watchedThreshold").value = S.watchedThreshold;
   $("period").value = S.period;
   $("theme").value = S.theme;
+  $("adventure").value = S.adventure;
+  updateAdvLabel();
+  $("escStatus").textContent = window.Escape ? Escape.status() : "";
   $("channels").value = S.channels.join("\n");
   $("keywords").value = S.keywords.join("\n");
   $("drawer").classList.add("open");
@@ -1008,6 +1027,7 @@ $("saveSettings").addEventListener("click", async () => {
     watchedThreshold: Math.min(100, Math.max(1, parseInt($("watchedThreshold").value, 10) || 50)),
     period: $("period").value,
     theme: $("theme").value,
+    adventure: parseInt($("adventure").value, 10),
     channels: lines($("channels").value),
     keywords: lines($("keywords").value)
   };
@@ -1031,6 +1051,13 @@ $("clearDismissed").addEventListener("click", async () => {
   await local.set("dismissed", []);
   toast("“İlgilenmiyorum” listesi sıfırlandı.");
 });
+function updateAdvLabel() {
+  const v = parseInt($("adventure").value, 10);
+  $("advValue").textContent = v < 25 ? "Tanıdık — komşu konular" : v < 50 ? "Dengeli" : v < 75 ? "Meraklı — birkaç adım öteye" : "Maceracı — bambaşka alanlar da";
+}
+$("adventure").addEventListener("input", updateAdvLabel);
+$("escapeBtn").addEventListener("click", () => { if (window.Escape) Escape.trigger(); });
+
 $("refresh").addEventListener("click", () => {
   if (window.groupsActive && window.groupsActive()) window.groupsRefresh();
   else rebuild(true);

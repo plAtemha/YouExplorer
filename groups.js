@@ -444,6 +444,7 @@
       t.setAttribute("aria-selected", on ? "true" : "false");
     });
     discoverView.hidden = groupsOn;
+    $("escapeBtn").hidden = groupsOn;
     groupsView.hidden = !groupsOn;
     $("footer").hidden = groupsOn;
     hidePeek();

@@ -56,6 +56,7 @@ Edge, Brave ve diğer Chromium tabanlı tarayıcılarda da aynı şekilde çalı
 |---|---|
 | `app.html`, `app.css`, `app.js` | Raflı uygulama arayüzü ve öneri mantığı |
 | `groups.js` | Abonelik grupları: sürükle-bırak, grup videoları |
+| `escape.js` | Kaçış: niş tespiti, kaçış yönleri ve öğrenme |
 | `content.js` | YouTube sayfasında çalışır: temizlik yapar, aramaları kaydeder, uygulamanın oturumla veri okumasına aracılık eder |
 | `background.js` | Simgeye tıklanınca uygulamayı açar |
 | `icons/` | Eklenti simgeleri |
@@ -74,6 +75,20 @@ Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; ayn
 - **"İlgilenmiyorum" öğrenir:** O kanal ve başlıktaki konular da geri plana düşer; aynı kanaldan 3 video reddedersen o kanal hiç gelmez.
 - Tüm bu hafıza yalnızca tarayıcında tutulur ve **Ayarlar → Öneri hafızasını sıfırla** ile silinebilir.
 
+**Kaçış: nişe sıkışmamak için**
+
+Öneriler zamanla geniş bir alandan dar bir nişe kayabilir (müzik → gitar → fingerstyle → tek bir kanal). YouExplorer bunu arka planda izler ve seni oradan çıkarır:
+- **Nişi ölçer:** Son gösterilen ve açtığın videoların başlıklarından (TF-IDF ile) şu anki ilgi merkezini ve en baskın 3 kelimeyi bulur.
+- **Sıkışmayı fark eder:** Gösterilenlerin büyük kısmı aynı konudaysa (daralma) **ve** çoğunu açmıyorsan (yorgunluk) kaçış payını otomatik artırır. Bir konuya bilerek gömülüp keyifle izliyorsan karışmaz.
+- **Kaçış yönleri** (*Ayarlar → Maceracılık* kaydırıcısına göre):
+  - *Yukarı çık, yana kay:* nişin YouTube kategorisinde ama niş kelimeleri olmadan arar (örn. "müzik -gitar -fingerstyle")
+  - *Eski ilgiler:* uzun süredir dokunmadığın aramalar ve konular
+  - *Uzaklaşma yürüyüşü:* her adımda mevcut nişe **en az** benzeyen öneriye geçerek 2–3 adım yürür
+  - *Bambaşka:* hiç ilgilenmediğin bir alandan güncel videolar (yalnızca maceracı ayarda)
+- **Öğrenir:** Açtığın kaçış yönlerine geri döner, 8 kez gösterilip hiç açılmayan yönleri birkaç gün dinlendirir.
+- Kaçış videoları ana raflara **"kaçış"** etiketiyle ve nedeniyle birlikte karışır. Üst çubuktaki **↗ Beni çıkar** düğmesi ise kaçış payını bir seferliğine %60'a çıkarır.
+- Ayarlar'da şu anki nişin, çeşitlilik durumu ve kaçış payı açıkça yazar.
+
 ## Bilinen sınırlamalar
 
 - YouTube'un resmî API'si izleme geçmişini dışarıya vermediği için eklenti YouTube sayfalarının yapısını okur. YouTube tasarımını değiştirirse bazı özellikler çalışmayabilir.
@@ -91,7 +106,7 @@ Yazılım "olduğu gibi" sunulur, hiçbir garanti verilmez. Kullanımından doğ
 <details>
 <summary><b>English</b></summary>
 
-**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, lets you sort your subscriptions into drag-and-drop groups and browse one group's videos at a time, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
+**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, notices when recommendations narrow into a niche and mixes labelled "escape" videos into your shelves to pull you out (adjustable with an *Adventurousness* slider or a one-click *Get me out* button), lets you sort your subscriptions into drag-and-drop groups and browse one group's videos at a time, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
 
 **Install:** download this repository → open `chrome://extensions` → enable *Developer mode* → *Load unpacked* → select this folder. You must be signed in to youtube.com in the same browser.
 
