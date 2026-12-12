@@ -47,7 +47,7 @@
 
   let on = false;                   // "Beni çıkar" modu açık mı (açıp kapatılır, kalıcı)
   let pure = false;                 // Saf Keşif: rafların tamamı bu motordan
-  let state = null, buffer = [], filling = null;
+  let state = null, buffer = [], filling = null, triedKeys = new Set();
   const watchCache = new Map();
 
   const cap = (s) => s.charAt(0).toLocaleUpperCase("tr") + s.slice(1);
@@ -70,6 +70,12 @@
     if (v.esc) bump(v.esc, true);
     saveLearning();
   }
+  function failDir(dir) {
+    const d = dirs()[dir.key] || { s: 0, o: 0, t: 0, spec: dir.spec, label: dir.label };
+    d.f = (d.f || 0) + 1;
+    d.t = Date.now();
+    dirs()[dir.key] = d;
+  }
   function bump(esc, opened) {
     const d = dirs()[esc.key] || { s: 0, o: 0, t: 0, spec: esc.spec, label: esc.label };
     if (opened) d.o++; else d.s++;
@@ -78,7 +84,7 @@
     const keys = Object.keys(dirs());
     if (keys.length > 300) keys.sort((a, b) => dirs()[a].t - dirs()[b].t).slice(0, keys.length - 300).forEach((k) => delete dirs()[k]);
   }
-  const deadDir = (key) => { const d = dirs()[key]; return d && d.s >= 8 && d.o === 0 && Date.now() - d.t < 3 * DAY; };
+  const deadDir = (key) => { const d = dirs()[key]; return d && d.s + 2 * (d.f || 0) >= 8 && d.o === 0 && Date.now() - d.t < 3 * DAY; };
 
   /* ---------- Nişi ölç ---------- */
   function analyze() {
@@ -106,15 +112,29 @@
     const topLabel = top.map((w) => surface.get(w) || w);
 
     const items = [...rec.map((x) => x.w), ...hist.slice(0, 30).map((v) => words4(v.title))];
-    const narrow = items.length && top.length ? items.filter((ws) => ws.some((w) => top.includes(w))).length / items.length : 0;
+    // Shannon entropisi: her öğe en sık geçen köküne (konusuna) atanır;
+    // çeşitlilik = H / log(min(n, 30)),  daralma = 1 − çeşitlilik   (0 = dağınık, 1 = tek konu)
+    const labels = items.map((ws) => {
+      let best = null, bc = -1;
+      for (const w of ws) { const c = freq.get(w) || 0; if (c > bc) { bc = c; best = w; } }
+      return best;
+    }).filter(Boolean);
+    const cnt = new Map();
+    labels.forEach((l) => cnt.set(l, (cnt.get(l) || 0) + 1));
+    let H = 0;
+    cnt.forEach((c) => { const p = c / labels.length; H -= p * Math.log(p); });
+    const Hmax = Math.log(Math.min(labels.length, 30));
+    const diversity = labels.length >= 5 && Hmax > 0 ? Math.min(1, H / Hmax) : 1;
+    const narrow = 1 - diversity;
     const opened = rec.filter((x) => x.o).length;
     const rate = rec.length ? opened / rec.length : 0;
     const fatigue = rec.length < 20 ? 0 : Math.max(0, Math.min(1, 1 - rate / 0.06));
 
     let adv = Math.max(0, Math.min(1, (S.adventure == null ? 40 : S.adventure) / 100));
     let share = 0.05 + adv * 0.25;                       // temel kaçış payı: %5 – %30
-    const stuck = narrow > 0.5 && fatigue > 0.5;
-    if (stuck) share += 0.12 + 0.2 * Math.min(1, (narrow - 0.5) / 0.4); // sıkıştıysan +%12 – %32
+    // eşikler entropi ölçeğine göre: tek konuya yakın dağılım ≈ 0,75–1, dengeli dağılım ≈ 0,2–0,4
+    const stuck = narrow > 0.45 && fatigue > 0.5;
+    if (stuck) share += 0.12 + 0.2 * Math.min(1, (narrow - 0.45) / 0.3); // sıkıştıysan +%12 – %32
     if (on) { share = Math.max(share, 0.6); adv = Math.max(adv, 0.65); }
     if (pure) { share = 1; adv = Math.max(adv, 0.7); }
     share = Math.min(pure ? 1 : 0.7, share);
@@ -154,6 +174,16 @@
       : { b: 1e3, bin: 1e3, mn: 1e6, milyon: 1e6, mr: 1e9, milyar: 1e9 }[u] || 1;
     return Math.round(n * mult);
   }
+  // "3 gün önce", "2 hafta önce", "5 years ago" → saniye; bilinmiyorsa null
+  const AGE_UNITS = [[/saniye|second/, 1], [/dakika|minute/, 60], [/saat|hour/, 3600], [/gün|day/, 86400],
+    [/hafta|week/, 604800], [/ay\b|month/, 2592000], [/yıl|year/, 31536000]];
+  function ageSec(meta) {
+    const t = (meta || "").toLocaleLowerCase("tr");
+    const m = t.match(/(\d+)\s*(saniye|dakika|saat|gün|hafta|ay\b|yıl|seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s*(önce|ago)/);
+    if (!m) return null;
+    for (const [re, sec] of AGE_UNITS) if (re.test(m[2])) return parseInt(m[1], 10) * sec;
+    return null;
+  }
   // null = ele; sayı = ek puan (pick() içindeki yenilik puanına eklenir)
   function quality(v) {
     let q = 0;
@@ -164,9 +194,14 @@
       else if (sec < 300) q -= 0.4;                   // 2–5 dk: biraz geri
       else q -= 0.2;                                  // 35–90 dk: biraz geri
     }
-    const views = viewCount(v.meta);
-    if (views != null) {
-      if (views < 2000) q -= 1.5;                     // çok az izlenmiş: geri plana
+    const views = viewCount(v.meta), age = ageSec(v.meta);
+    if (views != null && age != null) {
+      // günlük izlenme hızı: dün yüklenip 1.500 izlenen, 5 yıllık 3.000 izlenenden iyi sinyaldir
+      // puan = log10(günlük izlenme + 1) − 2   →  100/gün: 0 · 10/gün: −1 · 1000/gün: +1  (sınır: −1,5 … +0,6)
+      const perDay = views / Math.max(1, age / 86400);
+      q += Math.max(-1.5, Math.min(0.6, Math.log10(perDay + 1) - 2));
+    } else if (views != null) {                       // yükleme tarihi bilinmiyorsa eski kural
+      if (views < 2000) q -= 1.5;
       else if (views < 10000) q -= 0.3;
       else if (views >= 100000) q += 0.4;
     }
@@ -255,37 +290,74 @@
     return null;
   }
 
-  function chooseMaker() {
+  // Bu ayarda kullanılabilir kaçış yöntemleri (ağırlık = Maceracılık'a göre önsel tercih)
+  function availableMethods() {
     const a = state.adv;
     const hasHist = !!(ctx && ctx.history && ctx.history.length);
     const hasSearch = !!(ctx && ctx.searches && ctx.searches.length);
-    const opts = [];
+    const m = [];
     if (!pure) {
-      if (hasHist) opts.push([1.0, dirUpSideways]);
-      if (hasHist || hasSearch) opts.push([0.8, dirOldInterest]);
+      if (hasHist) m.push({ name: "up", w: 1.0, fn: dirUpSideways });
+      if (hasHist || hasSearch) m.push({ name: "old", w: 0.8, fn: dirOldInterest });
     } else if (hasSearch) {
-      opts.push([0.3, dirOldInterest]);
+      m.push({ name: "old", w: 0.3, fn: dirOldInterest });
     }
-    if (a >= 0.35 && (allVideos.length || hasHist)) opts.push([a * (pure ? 0.7 : 1), () => dirWalk(a > 0.7 ? 3 : 2)]);
+    if (a >= 0.35 && (allVideos.length || hasHist)) m.push({ name: "walk", w: a * (pure ? 0.7 : 1), fn: () => dirWalk(a > 0.7 ? 3 : 2) });
     if (a > 0.7 || pure) {
-      opts.push([pure ? 1.2 : (a - 0.5) * 2, dirMatrix]);
-      opts.push([pure ? 0.8 : (a - 0.5) * 1.4, dirWiki]);
+      m.push({ name: "mx", w: pure ? 1.2 : (a - 0.5) * 2, fn: dirMatrix });
+      m.push({ name: "wiki", w: pure ? 0.8 : (a - 0.5) * 1.4, fn: dirWiki });
     }
-    if (!opts.length) opts.push([1, dirMatrix]);
-    const sum = opts.reduce((s, o) => s + o[0], 0);
-    let r = Math.random() * sum;
-    for (const [w, f] of opts) { if ((r -= w) <= 0) return f; }
-    return opts[0][1];
+    if (!m.length) m.push({ name: "mx", w: 1, fn: dirMatrix });
+    return m;
   }
 
-  // Daha önce açtığın kaçış yönleri (biraz rastgelelikle, Thompson örneklemesine benzer)
-  function goodDirection() {
-    const good = Object.entries(dirs()).filter(([k, d]) => d.o > 0 && !deadDir(k))
-      .map(([k, d]) => ({ k, d, score: (d.o + 1) / (d.s + 2) + Math.random() * 0.15 }))
-      .sort((x, y) => y.score - x.score);
-    if (!good.length) return null;
-    const { k, d } = good[0];
-    return { key: k, spec: d.spec, label: d.label.replace(/ · beğendiğin yön$/, "") + " · beğendiğin yön" };
+  /* Thompson örneklemesi ("çok kollu haydut"):
+     her kol için  θ ~ Beta(açılma + 1, gösterim − açılma + 1),  en büyük θ seçilir.
+     Kollar: (1) yöntemler — yeni bir yön üretir; istatistiği o yöntemin tüm yönlerinin toplamı,
+             örnek Maceracılık ağırlığıyla çarpılır;  (2) daha önce en az bir kez açtığın belirli yönler.
+     Az denenen kollar belirsiz olduğu için arada şans bulur; işe yarayanlar giderek daha sık seçilir.
+     Hiç video getirmeyen deneme de "başarısızlık" sayılır (f); yoksa boş dönen bir yöntem
+     hiç gösterilmediği için sonsuza dek "umut verici" görünür ve tekrar tekrar seçilirdi. */
+  function gauss() {
+    let u = 0, v = 0;
+    while (!u) u = Math.random();
+    while (!v) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function gammaSample(k) {                       // Marsaglia–Tsang
+    if (k < 1) return gammaSample(k + 1) * Math.pow(Math.random(), 1 / k);
+    const d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+    for (;;) {
+      let x, v;
+      do { x = gauss(); v = 1 + c * x; } while (v <= 0);
+      v = v * v * v;
+      const u = Math.random();
+      if (u < 1 - 0.0331 * x * x * x * x) return d * v;
+      if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+    }
+  }
+  function betaSample(a, b) { const x = gammaSample(a), y = gammaSample(b); return x / (x + y); }
+
+  function chooseArm() {
+    const methods = availableMethods();
+    const maxW = Math.max(...methods.map((m) => m.w));
+    const arms = [];
+    for (const m of methods) {
+      let s = 0, o = 0;
+      Object.entries(dirs()).forEach(([k, d]) => { if (k.startsWith(m.name + ":")) { s += d.s + 2 * (d.f || 0); o += d.o; } });
+      arms.push({ kind: "method", m, theta: betaSample(o + 1, Math.max(0, s - o) + 1) * (m.w / maxW) });
+    }
+    Object.entries(dirs()).forEach(([k, d]) => {
+      if (d.o > 0 && !deadDir(k) && methods.some((m) => k.startsWith(m.name + ":")))
+        arms.push({ kind: "dir", key: k, d, theta: betaSample(d.o + 1, Math.max(0, d.s + 2 * (d.f || 0) - d.o) + 1) });
+    });
+    arms.sort((x, y) => y.theta - x.theta);
+    return arms[0];
+  }
+  async function nextDirection() {
+    const arm = chooseArm();
+    if (arm.kind === "dir") return { key: arm.key, spec: arm.d.spec, label: arm.d.label.replace(/ · beğendiğin yön$/, "") + " · beğendiğin yön" };
+    return arm.m.fn();
   }
 
   async function fetchDirection(dir) {
@@ -302,24 +374,28 @@
       return true;
     });
     const big = state.share > 0.3;
-    const picked = pick(list, (v) => qmap.get(v.id) || 0).slice(0, big ? 10 : 6);
+    const picked = pick(list, (v) => qmap.get(v.id) || 0, { esc: true }).slice(0, state.share > 0.5 ? 14 : big ? 12 : 6);
     picked.forEach((v) => { v.esc = { key: dir.key, spec: dir.spec, label: dir.label, pure }; shown.add(v.id); });
     return picked;
   }
 
   async function refill(need, gen) {
     let tries = 0;
-    const maxTries = pure || state.share > 0.5 ? 16 : state.share > 0.3 ? 12 : 6;
+    const maxTries = pure || state.share > 0.5 ? 20 : state.share > 0.3 ? 16 : 6;
     while (buffer.length < need && tries < maxTries) {
       tries++;
       if (gen !== generation) return;
       let dir = null;
       try {
-        dir = Math.random() < 0.4 ? goodDirection() : null;
-        if (!dir) dir = await chooseMaker()();
+        dir = await nextDirection();
       } catch (e) { dir = null; }
       if (!dir || deadDir(dir.key)) continue;
-      try { buffer.push(...(await fetchDirection(dir))); } catch (e) {}
+      if (triedKeys.has(dir.key)) { failDir(dir); continue; }   // bu dizmede zaten denendi
+      triedKeys.add(dir.key);
+      let got = [];
+      try { got = await fetchDirection(dir); } catch (e) {}
+      if (!got.length) failDir(dir);
+      buffer.push(...got);
     }
   }
 
@@ -363,7 +439,7 @@
 
   /* ---------- Mod ---------- */
   function reset(opts = {}) {
-    buffer = []; filling = null;
+    buffer = []; filling = null; triedKeys = new Set();
     pure = !!opts.pure;
     analyze();
   }
@@ -387,9 +463,9 @@
     if (s.pure) return "Saf Keşif modundasın: raflar geçmişinden bağımsız olarak, çerezsiz aramalarla ve kalite filtresinden geçen videolarla dolduruluyor.";
     if (s.samples < 20 && !s.top.length) return "Henüz yeterli veri yok. Birkaç raf gezdikçe nişini ölçmeye başlayacağım.";
     const niche = s.topLabel.length ? s.topLabel.join(" · ") : "belirgin bir konu yok";
-    const narrow = s.narrow > 0.65 ? "dar" : s.narrow > 0.45 ? "orta" : "geniş";
+    const narrow = s.narrow > 0.6 ? "dar" : s.narrow > 0.4 ? "orta" : "geniş";
     const tired = s.samples >= 20 ? `, açma oranın %${Math.round(s.rate * 100)}` : "";
-    return `Şu an en çok: ${niche}. Çeşitlilik ${narrow} (%${Math.round(s.narrow * 100)} aynı konuda)${tired}. ` +
+    return `Şu an en çok: ${niche}. Çeşitlilik ${narrow} (puan %${Math.round((1 - s.narrow) * 100)})${tired}. ` +
       (s.on ? "Kaçış modu açık. " : s.stuck ? "Sıkışmış görünüyorsun, kaçışlar artırıldı. " : "") +
       `Kaçış payı: %${Math.round(s.share * 100)}.`;
   }
@@ -397,6 +473,7 @@
   window.Escape = {
     mix, pureBatch, reset, load, toggle, onImpression, onOpen, status,
     isOn: () => on, isPure: () => pure,
-    _state: () => state, _buffer: () => buffer, _quality: quality, _views: viewCount
+    _state: () => state, _buffer: () => buffer, _quality: quality, _views: viewCount, _age: ageSec,
+    _beta: betaSample, _arm: () => { if (!state) analyze(); const a = chooseArm(); return a.kind === "dir" ? a.key : a.m.name; }
   };
 })();

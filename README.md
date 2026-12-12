@@ -79,6 +79,14 @@ Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; ayn
 - **"İlgilenmiyorum" öğrenir:** O kanal ve başlıktaki konular da geri plana düşer; aynı kanaldan 3 video reddedersen o kanal hiç gelmez.
 - Tüm bu hafıza yalnızca tarayıcında tutulur ve **Ayarlar → Öneri hafızasını sıfırla** ile silinebilir.
 
+**Arka plandaki matematik** (hepsi tarayıcında hesaplanır):
+- *Üstel sönme:* gösterim yorgunluğu 3 günde yarıya iner, `f(t) = f₀ · 2^(−Δt / 3 gün)`. Toplam 4 kez gösterilip açılmayan video bir daha gelmez.
+- *Çevrimiçi lojistik regresyon:* `P(aç) = σ(w·x)`; açtığın ve açmadığın videolardan (süre, izlenme, yeni kanal, kaçış…) sana özel ağırlıklar öğrenir. Başlangıç ağırlıkları sabit kurallarla aynıdır, zamanla sana göre kayar.
+- *MMR:* raf seçerken `λ·uygunluk − (1−λ)·benzerlik` dengesiyle birbirine çok benzeyen videoları yan yana koymaz; Maceracılık arttıkça çeşitlilik ağırlığı artar.
+- *Thompson örneklemesi:* kaçış yöntemleri arasında `θ ~ Beta(açılma+1, gösterim−açılma+1)` ile seçim yapar; işe yarayan yöntemler daha sık, denenmemişler arada denenir.
+- *Shannon entropisi:* gösterilenlerin konu dağılımından "nişe sıkıştın mı" ölçülür.
+- *Günlük izlenme hızı:* kaçış kalitesinde ham izlenme yerine `log10(izlenme/gün)` kullanılır; yeni yüklenmiş iyi videolar haksızlığa uğramaz.
+
 **Kaçış: nişe sıkışmamak için**
 
 Öneriler zamanla geniş bir alandan dar bir nişe kayabilir (müzik → gitar → fingerstyle → tek bir kanal). YouExplorer bunu arka planda izler ve seni oradan çıkarır:

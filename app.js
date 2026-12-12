@@ -297,7 +297,7 @@ const isSub = (v) => ctx.subIds.has(v.channelId) || (v.handle && ctx.subHandles.
 const isKnownChannel = (v) => ctx.histChannels.has(norm(v.channel)) || isSub(v);
 
 /* ================= Öğrenen öneri =================
-   1) Gösterim hafızası: sana gösterilip açmadığın videolar giderek geri plana düşer, 4 kez gösterilen hiç gelmez.
+   1) Gösterim hafızası: sana gösterilip açmadığın videolar geri plana düşer (üstel sönme, aşağıda).
    2) Kaynak çeşitliliği: her seferinde farklı arama/izleme/konu kaynakları seçilir, son kullanılanlar dinlenir.
    3) Arama çeşitliliği: aynı arama her seferinde farklı sıralamayla (yeni / tarih / alaka) sorulur.
    4) Keşif: bir rafın videolarından birinin "benzerleri" sonraya eklenir, öneriler aynı kümede dönüp durmaz.
@@ -347,8 +347,10 @@ const stemPairs = (t) => {
 };
 const words4 = (t) => stemPairs(t).map(([st]) => st);
 
+let learnLoaded = false;
 async function loadLearning() {
   const l = await local.get("learn", null);
+  learnLoaded = true;
   learn = { imp: {}, src: {}, negCh: {}, negW: {}, ...(l || {}) };
 }
 function saveLearning() {
@@ -366,50 +368,160 @@ function saveLearning() {
   }, 400);
 }
 
+/* ================= Matematiksel öneri çekirdeği =================
+   (A) Üstel sönme — gösterim yorgunluğu:  f(t) = f₀ · 2^(−Δt / yarı ömür)
+       Her gösterimde f ← f(t) + 1. Yakın zamanda gösterilen güçlü ceza alır, ceza zamanla silinir.
+   (B) Çevrimiçi lojistik regresyon — senin tıklamalarından öğrenen kişisel puan:
+       P(aç) = σ(w·x),   w ← w + η·[(y − P)·x − ρ·(w − w₀)]
+       w₀ bugünkü sabit puanlardır; yani ilk gün davranış aynıdır, sonra sana göre kayar.
+   (C) MMR — rafı çeşitlendirme:  v* = argmax [ λ·uygunluk(v) − (1−λ)·K·max benzerlik(v, seçilenler) ]
+   Hepsi bu bilgisayarda hesaplanır; ağırlıklar yalnızca tarayıcıda saklanır. */
+const FATIGUE_HALF = 3 * 24 * HOUR;          // yorgunluk yarı ömrü: 3 gün
+const FATIGUE_SKIP = 3.5;                    // bu kadar "taze yorgunlukta" video hiç gösterilmez
+const FEATS = ["bias", "newCh", "esc", "short", "long", "views", "fatigue", "negCh", "negTopic"];
+const W0 = { bias: 0, newCh: 1, esc: 0, short: 0, long: 0, views: 0, fatigue: -4, negCh: -2.5, negTopic: -1.5 };
+const LR = 0.08, NEG_WEIGHT = 0.15, REG = 0.01, W_CLIP = 8;
+const MMR_K = 3;
+let impX = new Map(), openedRun = new Set();
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+function fatigueNow(id) {
+  const im = learn.imp[id];
+  if (!im) return 0;
+  return im[0] * Math.pow(0.5, Math.max(0, Date.now() - im[1]) / FATIGUE_HALF);
+}
+
 function recordImpression(id) {
   if (!id || impThisRun.has(id)) return false;
   impThisRun.add(id);
-  const im = learn.imp[id] || [0, 0];
-  learn.imp[id] = [im[0] + 1, Date.now()];
+  // [sönen yorgunluk, son gösterim zamanı, toplam gösterim sayısı]
+  const total = ((learn.imp[id] && learn.imp[id][2]) || (learn.imp[id] ? Math.round(learn.imp[id][0]) : 0)) + 1;
+  learn.imp[id] = [fatigueNow(id) + 1, Date.now(), total];
   saveLearning();
   return true;
 }
 
-function noveltyScore(v) {
-  let s = 0;
-  const im = learn.imp[v.id];
-  if (im && !impThisRun.has(v.id)) { s -= im[0] * 2; if (Date.now() - im[1] < 12 * HOUR) s -= 4; }
-  s -= (learn.negCh[norm(v.channel)] || 0) * 2.5;
-  let hits = 0;
-  for (const w of words4(v.title)) if ((learn.negW[w] || 0) >= 2) hits++;
-  s -= hits * 1.5;
-  if (ctx && !isKnownChannel(v)) s += 1;
-  return s;
+// süre ("12:34") ve izlenme ("1.234 görüntüleme", "5,3 B", "1,2 Mn", "12K views")
+function lenSec(len) {
+  if (!len || !/^\d+(:\d+)+$/.test(len)) return null;
+  return len.split(":").reduce((s, x) => s * 60 + parseInt(x, 10), 0);
 }
-function hardSkip(v) {
-  const im = learn.imp[v.id];
-  if (im && im[0] >= 4 && !impThisRun.has(v.id)) return true;   // 4 kez gösterildi, hiç açılmadı
-  return (learn.negCh[norm(v.channel)] || 0) >= 3;               // bu kanaldan 3 video reddedildi
+function viewsOf(meta) {
+  const t = (meta || "").toLocaleLowerCase("tr");
+  const en = /\bviews?\b/.test(t);
+  const m = t.match(/([\d.,]+)\s*(b|bin|mn|milyon|mr|milyar|k|m)?\s*(görüntüleme|izlenme|views?)/);
+  if (!m) return null;
+  const n = parseFloat(en ? m[1].replace(/,/g, "") : m[1].replace(/\./g, "").replace(",", "."));
+  if (!isFinite(n)) return null;
+  const u = m[2] || "";
+  return Math.round(n * ((en ? { k: 1e3, m: 1e6, b: 1e9 } : { b: 1e3, bin: 1e3, mn: 1e6, milyon: 1e6, mr: 1e9, milyar: 1e9 })[u] || 1));
 }
 
-function pick(list, bonus) {
+function features(v, isEsc) {
+  const sec = lenSec(v.length), views = viewsOf(v.meta);
+  let neg = 0;
+  for (const w of words4(v.title)) if ((learn.negW[w] || 0) >= 2) neg++;
+  return {
+    bias: 1,
+    newCh: ctx && !isKnownChannel(v) ? 1 : 0,
+    esc: isEsc ? 1 : 0,
+    short: sec != null && sec < 300 ? 1 : 0,
+    long: sec != null && sec > 2100 ? 1 : 0,
+    views: views == null ? 0 : clamp((Math.log10(views + 1) - 4) / 2, -2, 2),
+    fatigue: impThisRun.has(v.id) ? 0 : fatigueNow(v.id),
+    negCh: learn.negCh[norm(v.channel)] || 0,
+    negTopic: neg
+  };
+}
+const weights = () => (learn.w = { ...W0, ...(learn.w || {}) });
+// Sıralama puanı: sabit terim hariç (sabit terim herkes için aynı kaydırmadır)
+function rankScore(x) {
+  const w = weights();
+  let z = 0;
+  for (const f of FEATS) if (f !== "bias") z += w[f] * x[f];
+  return z;
+}
+function learnFrom(x, y, weight) {
+  const w = weights();
+  let z = 0;
+  for (const f of FEATS) z += w[f] * x[f];
+  const p = 1 / (1 + Math.exp(-z));
+  for (const f of FEATS) w[f] = clamp(w[f] + LR * (weight * (y - p) * x[f] - REG * (w[f] - W0[f])), -W_CLIP, W_CLIP);
+  learn.wN = (learn.wN || 0) + 1;
+}
+function modelOnOpen(v) {
+  if (!v || openedRun.has(v.id)) return;
+  openedRun.add(v.id);
+  learnFrom(impX.get(v.id) || features(v, !!v.esc), 1, 1);
+  saveLearning();
+}
+// Bu dizmede gösterilip açılmayanlar → olumsuz örnek (daha düşük ağırlıkla; çoğu video zaten açılmaz)
+function flushNegatives() {
+  impThisRun.forEach((id) => {
+    if (openedRun.has(id)) return;
+    const x = impX.get(id);
+    if (x) learnFrom(x, 0, NEG_WEIGHT);
+  });
+  impX = new Map(); openedRun = new Set();
+}
+window.addEventListener("pagehide", () => { if (!learnLoaded) return; flushNegatives(); local.set("learn", learn); });
+
+const TOTAL_SKIP = 4;                        // açılmadan toplam bu kadar gösterilen video bir daha gelmez
+function hardSkip(v) {
+  if (!impThisRun.has(v.id)) {
+    const im = learn.imp[v.id];
+    if (fatigueNow(v.id) >= FATIGUE_SKIP) return true;                          // çok yakın zamanda defalarca gösterildi
+    if (im && (im[2] || Math.round(im[0])) >= TOTAL_SKIP && !ctx.watched.has(v.id)) return true; // 4 kez gösterildi, hiç açılmadı
+  }
+  return (learn.negCh[norm(v.channel)] || 0) >= 3;                            // bu kanaldan 3 video reddedildi
+}
+
+const simCache = new Map();
+function titleSet(v) {
+  let s = simCache.get(v.id);
+  if (!s) { s = new Set(words4(v.title)); simCache.set(v.id, s); }
+  return s;
+}
+// başlık benzerliği: ikili kelime kümelerinde kosinüs = |A∩B| / √(|A|·|B|)
+function titleSim(a, b) {
+  const A = titleSet(a), B = titleSet(b);
+  if (!A.size || !B.size) return 0;
+  let inter = 0;
+  A.forEach((w) => { if (B.has(w)) inter++; });
+  return inter / Math.sqrt(A.size * B.size);
+}
+
+function pick(list, bonus, opts = {}) {
   const pool = [];
   list.forEach((v, i) => {
     if (!v.id || v.isShort || shown.has(v.id) || ctx.watched.has(v.id) || ctx.dismissed.has(v.id)) return;
     if (channelBlocked(v) || keywordBlocked(v) || hardSkip(v)) return;
     if (S.excludeSubs && isSub(v)) return;
-    pool.push({ v, score: noveltyScore(v) - i * 0.05 + (bonus ? bonus(v) : 0) }); // YouTube'un sırası küçük bir etki
+    const x = features(v, !!opts.esc);
+    pool.push({ v, x, rel: rankScore(x) - i * 0.05 + (bonus ? bonus(v) : 0) }); // YouTube'un sırası küçük bir etki
   });
-  pool.sort((a, b) => b.score - a.score);
-  const fresh = pool.filter((p) => p.score > -3);         // hiç ya da az gösterilmişler
-  const use = fresh.length >= SHELF_MIN ? fresh : pool;
+  const fresh = pool.filter((p) => p.rel > -3);           // hiç ya da az gösterilmişler
+  const cand = (fresh.length >= SHELF_MIN ? fresh : pool).slice();
+  // MMR: maceracılık arttıkça çeşitlilik ağırlığı artar (λ: 0,75 → 0,5)
+  const adv = clamp((S.adventure == null ? 40 : S.adventure) / 100, 0, 1);
+  const lambda = 0.75 - 0.25 * adv;
   const perCh = new Map(), out = [];
-  for (const { v } of use) {
-    const ck = norm(v.channel) || v.channelId;
-    if ((perCh.get(ck) || 0) >= PER_CHANNEL) continue;
+  while (cand.length && out.length < SHELF_MAX) {
+    let best = -1, bestS = -Infinity;
+    for (let j = 0; j < cand.length; j++) {
+      const ck = norm(cand[j].v.channel) || cand[j].v.channelId;
+      if ((perCh.get(ck) || 0) >= PER_CHANNEL) continue;
+      let ms = 0;
+      for (const u of out) ms = Math.max(ms, titleSim(cand[j].v, u));
+      const s = lambda * cand[j].rel - (1 - lambda) * MMR_K * ms;
+      if (s > bestS) { bestS = s; best = j; }
+    }
+    if (best < 0) break;
+    const c = cand.splice(best, 1)[0];
+    const ck = norm(c.v.channel) || c.v.channelId;
     perCh.set(ck, (perCh.get(ck) || 0) + 1);
-    out.push(v);
-    if (out.length >= SHELF_MAX) break;
+    out.push(c.v);
+    impX.set(c.v.id, c.x);
   }
   return out;
 }
@@ -830,6 +942,7 @@ function showPeek(s, v) {
 
 function openVideo(v) {
   ctx.watched.add(v.id);
+  if (!$("discoverView").hidden) modelOnOpen(v);
   if (window.Escape && !$("discoverView").hidden) Escape.onOpen(v);
   window.open(`${YT}/watch?v=${encodeURIComponent(v.id)}`, "_blank", "noopener");
 }
@@ -958,6 +1071,13 @@ async function rebuild(force) {
   const seen = await local.get("seen", []);
   const dismissed = await local.get("dismissed", []);
 
+  flushNegatives();
+  if (learnLoaded) {
+    // Yalnızca öğrenilen ağırlıkları kaydet; depodaki diğer kayıtların (başka sekme vb.) üzerine yazma
+    const stored = (await local.get("learn", null)) || {};
+    stored.w = learn.w; stored.wN = learn.wN;
+    await local.set("learn", stored);
+  }
   await loadLearning();
   if (window.Escape) await Escape.load();
   setEscapeBtn();
