@@ -28,6 +28,8 @@ YouTube'un ana sayfası bir süre sonra hep aynı kanalları, izlediğin videola
 
 ## Kurulum
 
+> 📦 **Adım adım, resimli anlatım için: [KURULUM.md](KURULUM.md)**
+
 Eklenti henüz Chrome Web Mağazası'nda değil. Elle kurmak için:
 
 1. Bu depoyu indir: yeşil **Code** düğmesi → **Download ZIP**. Sonra ZIP'i bir klasöre çıkar.
