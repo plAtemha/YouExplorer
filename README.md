@@ -47,12 +47,12 @@ Edge, Brave ve diğer Chromium tabanlı tarayıcılarda da aynı şekilde çalı
 
 ## Gizlilik
 
-- YouExplorer **hiçbir veriyi dışarı göndermez.** Sunucusu, analitik aracı ya da takip kodu yoktur.
-- Okuduğu bilgiler (izleme geçmişi, abonelikler, aramalar, ayarlar) yalnızca **senin tarayıcında**, Chrome'un eklenti depolama alanında tutulur.
-- Eklentinin izinleri `youtube.com` ve `tr.wikipedia.org`'dur.
-- **YouTube geçmişine iz bırakmaz:** Rafları doldurmak için yaptığı tüm aramalar ve video sayfası istekleri **çerezsiz** gider; bu yüzden YouTube arama/izleme geçmişine eklenmez ve YouTube'daki önerilerini etkilemez. Senin oturumun yalnızca izleme geçmişini, aboneliklerini ve gruplardaki kanal sayfalarını **okumak** için kullanılır.
-- Vikipedi'den yalnızca rastgele bir makale başlığı alır; Vikipedi'ye hiçbir bilgin gönderilmez.
-- Kayıtlı aramaları ve "İlgilenmiyorum" listesini uygulamanın **Ayarlar** bölümünden silebilirsin. Eklentiyi kaldırdığında tüm veriler de silinir.
+YouExplorer **tamamen senin bilgisayarında çalışır.** Sunucusu, hesabı, analitiği ya da takip kodu yoktur.
+
+- **Yalnızca YouTube ile konuşur.** Eklentinin tek site izni `youtube.com`'dur; kapak ve profil resimleri de YouTube'un kendi resim sunucularından gelir. Başka hiçbir siteye (ansiklopediler, istatistik servisleri, reklam ağları…) istek atılmaz.
+- **Tüm veriler bu bilgisayarda kalır.** İzleme geçmişinden okunanlar, aramaların, grupların, öneri hafızası ve **ayarların** Chrome'un yerel eklenti depolamasında tutulur. Chrome eşitlemesi (Google hesabı) kullanılmaz; veriler başka cihazlara ya da buluta taşınmaz.
+- **YouTube geçmişine iz bırakmaz.** Rafları doldurmak için yaptığı tüm aramalar ve video sayfası istekleri **çerezsiz** gider; YouTube arama/izleme geçmişine eklenmez ve YouTube'daki önerilerini etkilemez. Senin oturumun yalnızca izleme geçmişini, aboneliklerini ve gruplardaki kanal sayfalarını **okumak** için kullanılır.
+- Kayıtlı aramaları, "İlgilenmiyorum" listesini ve öneri hafızasını **Ayarlar**'dan silebilirsin. Eklentiyi kaldırdığında tüm veriler de silinir.
 
 ## Nasıl çalışır?
 
@@ -91,7 +91,7 @@ Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; ayn
   - *Eski ilgiler:* uzun süredir dokunmadığın aramalar ve konular
   - *Uzaklaşma yürüyüşü:* her adımda mevcut nişe **en az** benzeyen öneriye geçerek 2–3 adım yürür
   - *Format × Konu:* "deniz feneri belgeseli", "saat restorasyon", "kâğıt nasıl yapılır" gibi ~1.300 birleşimden biri
-  - *Vikipedi:* rastgele bir Türkçe Vikipedi makalesinin başlığını YouTube'da arar (ulaşılamazsa sessizce diğer yönlere geçer)
+  - *Rastgele konu:* eklentiyle birlikte gelen 200'ü aşkın konudan biri (Göbeklitepe, Enigma makinesi, ebru sanatı…); dışarıya istek atılmaz
 - **Kalite filtresi:** Kaçış videolarında 5–35 dakikalık videolar öne alınır; 2 dakikadan kısa ve 90 dakikadan uzun videolar elenir, çok az izlenmiş (< 2.000) videolar geri plana itilir.
 - **Öğrenir:** Açtığın kaçış yönlerine geri döner, 8 kez gösterilip hiç açılmayan yönleri birkaç gün dinlendirir.
 - Kaçış videoları ana raflara **"kaçış"** etiketiyle ve nedeniyle birlikte karışır.
@@ -116,11 +116,11 @@ Yazılım "olduğu gibi" sunulur, hiçbir garanti verilmez. Kullanımından doğ
 <details>
 <summary><b>English</b></summary>
 
-**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, notices when recommendations narrow into a niche and mixes labelled "escape" videos into your shelves to pull you out (adjustable with an *Adventurousness* slider or a *Get me out* toggle; escape searches are sent without cookies, mix a format × topic matrix with random Wikipedia topics and are quality-filtered; with no history it runs in a fully anonymous *Pure Discovery* mode), lets you sort your subscriptions into drag-and-drop groups and browse one group's videos at a time, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
+**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, notices when recommendations narrow into a niche and mixes labelled "escape" videos into your shelves to pull you out (adjustable with an *Adventurousness* slider or a *Get me out* toggle; escape searches are sent without cookies, mix a format × topic matrix with a bundled list of random topics and are quality-filtered; with no history it runs in a fully anonymous *Pure Discovery* mode), lets you sort your subscriptions into drag-and-drop groups and browse one group's videos at a time, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
 
 **Install:** download this repository → open `chrome://extensions` → enable *Developer mode* → *Load unpacked* → select this folder. You must be signed in to youtube.com in the same browser.
 
-**Privacy:** no data leaves your browser. There is no server, analytics or tracking; everything is stored locally in the extension's storage.
+**Privacy:** YouExplorer runs entirely on your computer. It only talks to YouTube (no other sites, no server, analytics or tracking), stores everything — including settings — in local extension storage (no Chrome Sync), and sends all of its own searches without cookies so nothing is added to your YouTube history.
 
 **Disclaimer:** YouExplorer is an independent personal project and is not affiliated with, endorsed or sponsored by YouTube or Google. "YouTube" is a trademark of Google LLC.
 

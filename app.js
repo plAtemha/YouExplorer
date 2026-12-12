@@ -30,8 +30,18 @@ const local = {
   del: (k) => new Promise((r) => chrome.storage.local.remove(k, r))
 };
 const sync = {
-  get: () => new Promise((r) => chrome.storage.sync.get(DEFAULTS, (o) => r({ ...DEFAULTS, ...o }))),
-  set: (o) => new Promise((r) => chrome.storage.sync.set(o, r))
+  // Ayarlar YALNIZCA bu bilgisayarda tutulur (chrome.storage.local, "settings" anahtarı).
+  // storage.sync kullanılmaz: o alan Chrome eşitlemesiyle Google hesabına ve diğer cihazlara gider.
+  // Eski sürümlerden kalan ayarlar bir kez yerele taşınır ve eşitleme alanı temizlenir.
+  get: () => new Promise((r) => chrome.storage.local.get({ settings: null }, (o) => {
+    if (o.settings) return r({ ...DEFAULTS, ...o.settings });
+    chrome.storage.sync.get(DEFAULTS, (old) => {
+      const moved = { ...DEFAULTS, ...old };
+      chrome.storage.local.set({ settings: moved }, () => { chrome.storage.sync.clear(() => r(moved)); });
+    });
+  })),
+  set: (o) => new Promise((r) => chrome.storage.local.get({ settings: {} }, (cur) =>
+    chrome.storage.local.set({ settings: { ...(cur.settings || {}), ...o } }, r)))
 };
 
 function el(tag, cls, text) {
