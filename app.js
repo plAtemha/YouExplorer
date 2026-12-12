@@ -273,12 +273,77 @@ const keywordBlocked = (v) => { const t = norm(v.title); return S.keywords.some(
 const isSub = (v) => ctx.subIds.has(v.channelId) || (v.handle && ctx.subHandles.has(norm(v.handle))) || (v.channel && ctx.subTitles.has(norm(v.channel)));
 const isKnownChannel = (v) => ctx.histChannels.has(norm(v.channel)) || isSub(v);
 
+/* ================= Öğrenen öneri =================
+   1) Gösterim hafızası: sana gösterilip açmadığın videolar giderek geri plana düşer, 4 kez gösterilen hiç gelmez.
+   2) Kaynak çeşitliliği: her seferinde farklı arama/izleme/konu kaynakları seçilir, son kullanılanlar dinlenir.
+   3) Arama çeşitliliği: aynı arama her seferinde farklı sıralamayla (yeni / tarih / alaka) sorulur.
+   4) Keşif: bir rafın videolarından birinin "benzerleri" sonraya eklenir, öneriler aynı kümede dönüp durmaz.
+   5) Olumsuz geri bildirim: "İlgilenmiyorum" dediğin kanal ve konular da geri plana düşer. */
+const HOUR = 3600 * 1000;
+const SEARCH_VARIANTS = () => [PERIODS[S.period] || "", "CAI%3D", ""]; // süre filtresi / en yeni / alaka
+const MAX_EXPLORE = 40;
+let learn = { imp: {}, src: {}, negCh: {}, negW: {} }, learnTimer = null, impThisRun = new Set(), explored = 0;
+
+const words4 = (t) => [...new Set(norm(t).replace(/[^\p{L}\p{N}\s]/gu, " ").split(" ")
+  .filter((w) => w.length >= 4 && !STOP.has(w) && !/^\d+$/.test(w)))];
+
+async function loadLearning() {
+  const l = await local.get("learn", null);
+  learn = { imp: {}, src: {}, negCh: {}, negW: {}, ...(l || {}) };
+}
+function saveLearning() {
+  clearTimeout(learnTimer);
+  learnTimer = setTimeout(() => {
+    const prune = (obj, max) => {
+      const keys = Object.keys(obj);
+      if (keys.length <= max) return obj;
+      keys.sort((a, b) => obj[b][1] - obj[a][1]);
+      const out = {}; keys.slice(0, max).forEach((k) => (out[k] = obj[k])); return out;
+    };
+    learn.imp = prune(learn.imp, 6000);
+    learn.src = prune(learn.src, 600);
+    local.set("learn", learn);
+  }, 400);
+}
+
+function recordImpression(id) {
+  if (!id || impThisRun.has(id)) return;
+  impThisRun.add(id);
+  const im = learn.imp[id] || [0, 0];
+  learn.imp[id] = [im[0] + 1, Date.now()];
+  saveLearning();
+}
+
+function noveltyScore(v) {
+  let s = 0;
+  const im = learn.imp[v.id];
+  if (im && !impThisRun.has(v.id)) { s -= im[0] * 2; if (Date.now() - im[1] < 12 * HOUR) s -= 4; }
+  s -= (learn.negCh[norm(v.channel)] || 0) * 2.5;
+  let hits = 0;
+  for (const w of words4(v.title)) if ((learn.negW[w] || 0) >= 2) hits++;
+  s -= hits * 1.5;
+  if (ctx && !isKnownChannel(v)) s += 1;
+  return s;
+}
+function hardSkip(v) {
+  const im = learn.imp[v.id];
+  if (im && im[0] >= 4 && !impThisRun.has(v.id)) return true;   // 4 kez gösterildi, hiç açılmadı
+  return (learn.negCh[norm(v.channel)] || 0) >= 3;               // bu kanaldan 3 video reddedildi
+}
+
 function pick(list) {
+  const pool = [];
+  list.forEach((v, i) => {
+    if (!v.id || v.isShort || shown.has(v.id) || ctx.watched.has(v.id) || ctx.dismissed.has(v.id)) return;
+    if (channelBlocked(v) || keywordBlocked(v) || hardSkip(v)) return;
+    if (S.excludeSubs && isSub(v)) return;
+    pool.push({ v, score: noveltyScore(v) - i * 0.05 }); // YouTube'un sırası küçük bir etki
+  });
+  pool.sort((a, b) => b.score - a.score);
+  const fresh = pool.filter((p) => p.score > -3);         // hiç ya da az gösterilmişler
+  const use = fresh.length >= SHELF_MIN ? fresh : pool;
   const perCh = new Map(), out = [];
-  for (const v of list) {
-    if (!v.id || v.isShort || shown.has(v.id) || ctx.watched.has(v.id) || ctx.dismissed.has(v.id)) continue;
-    if (channelBlocked(v) || keywordBlocked(v)) continue;
-    if (S.excludeSubs && isSub(v)) continue;
+  for (const { v } of use) {
     const ck = norm(v.channel) || v.channelId;
     if ((perCh.get(ck) || 0) >= PER_CHANNEL) continue;
     perCh.set(ck, (perCh.get(ck) || 0) + 1);
@@ -288,51 +353,78 @@ function pick(list) {
   return out;
 }
 
+const srcKey = (item) => item.type.charAt(0) + ":" + norm(item.term || item.id);
+function srcPenalty(item) {
+  const u = learn.src[srcKey(item)];
+  if (!u) return 0;
+  return u[0] * 0.6 + (Date.now() - u[1] < 6 * HOUR ? 3 : 0);
+}
+function markSource(item) {
+  const k = srcKey(item), u = learn.src[k] || [0, 0];
+  learn.src[k] = [u[0] + 1, Date.now()];
+  saveLearning();
+  return u[0]; // bu kaynağın daha önce kaç kez kullanıldığı
+}
+
 function buildQueue() {
-  const q = [];
-  const searches = ctx.searches.slice().reverse().map((s) => s.q);
-  const watchedSeen = new Set();
-  const related = [];
-  for (const v of ctx.history) {
-    if (watchedSeen.has(v.id)) continue;
-    watchedSeen.add(v.id);
-    related.push(v);
-    if (related.length >= 40) break;
-  }
-  const topics = ctx.topics.slice();
-  const usedTerms = new Set();
+  const r = rng((Date.now() % 1e9) + 7);
+  const jitter = () => r() * 1.5;
+  const terms = new Set();
+  const searches = [];
+  ctx.searches.slice().reverse().forEach((s, i) => {
+    const k = norm(s.q);
+    if (!k || terms.has(k)) return;
+    terms.add(k);
+    const it = { type: "search", term: s.q };
+    it.score = 3 - i * 0.15 - srcPenalty(it) + jitter();
+    searches.push(it);
+  });
+  const ids = new Set(), related = [];
+  ctx.history.forEach((v, i) => {
+    if (ids.has(v.id)) return;
+    ids.add(v.id);
+    const it = { type: "related", id: v.id, depth: 0 };
+    it.score = 3 - i * 0.04 - srcPenalty(it) + jitter();
+    related.push(it);
+  });
+  const topics = ctx.topics.filter((t) => !terms.has(norm(t))).map((t, i) => {
+    const it = { type: "topic", term: t };
+    it.score = 2 - i * 0.2 - srcPenalty(it) + jitter();
+    return it;
+  });
+  [searches, related, topics].forEach((l) => l.sort((a, b) => b.score - a.score));
 
   // Sıra: arama → izlenen → izlenen → konu → ...
+  const q = [];
   let si = 0, ri = 0, ti = 0;
   while (si < searches.length || ri < related.length || ti < topics.length) {
-    while (si < searches.length) {
-      const term = searches[si++];
-      if (usedTerms.has(norm(term))) continue;
-      usedTerms.add(norm(term));
-      q.push({ type: "search", term, icon: "🔎", title: `“${term}”`, why: "aramana göre yeni çıkanlar" });
-      break;
-    }
-    for (let k = 0; k < 2 && ri < related.length; k++) {
-      const v = related[ri++];
-      q.push({ type: "related", id: v.id, icon: "📼", title: v.title, why: "izlediğin için" });
-    }
-    while (ti < topics.length) {
-      const term = topics[ti++];
-      if (usedTerms.has(norm(term))) continue;
-      usedTerms.add(norm(term));
-      q.push({ type: "topic", term, icon: "🏷️", title: term.charAt(0).toLocaleUpperCase("tr") + term.slice(1), why: "sık izlediğin bir konu" });
-      break;
-    }
+    if (si < searches.length) q.push(searches[si++]);
+    for (let k = 0; k < 2 && ri < related.length; k++) q.push(related[ri++]);
+    if (ti < topics.length) q.push(topics[ti++]);
   }
   return q;
 }
 
 async function candidates(item) {
+  const used = markSource(item);
   if (item.type === "related") {
     return parseVideos(await ytData(`/watch?v=${encodeURIComponent(item.id)}`)).filter((v) => v.id !== item.id);
   }
-  const sp = PERIODS[S.period] || "";
+  const variants = SEARCH_VARIANTS();
+  const sp = variants[used % variants.length];
   return parseVideos(await ytData(`/results?search_query=${encodeURIComponent(item.term)}${sp ? "&sp=" + sp : ""}`));
+}
+
+// Bir raftan, tercihen yeni bir kanaldan bir video seçip onun benzerlerini sıraya ekler
+function addExploration(item, list) {
+  if (explored >= MAX_EXPLORE || (item.depth || 0) >= 2 || !list.length) return;
+  const fresh = list.filter((v) => !isKnownChannel(v));
+  const pool = fresh.length ? fresh : list;
+  const seed = pool[Math.floor(Math.random() * pool.length)];
+  if (queue.some((q) => q.type === "related" && q.id === seed.id)) return;
+  explored++;
+  const at = Math.min(queue.length, 2 + Math.floor(Math.random() * 5));
+  queue.splice(at, 0, { type: "related", id: seed.id, depth: (item.depth || 0) + 1 });
 }
 
 /* ================= Kitaplık çizimi ================= */
@@ -521,6 +613,7 @@ function coverEl(v, ghost, cols, opts = {}) {
   c.appendChild(lab);
 
   if (ghost) return c;
+  c.dataset.vid = v.id;
   c.tabIndex = 0;
   c.setAttribute("role", "link");
   c.setAttribute("aria-label", `${v.title} — ${v.channel}`);
@@ -543,7 +636,12 @@ function renderRow(row, cols, ghost, opts = {}) {
 }
 
 const appear = new IntersectionObserver((entries) => {
-  entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); appear.unobserve(e.target); } });
+  entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    appear.unobserve(e.target);
+    if (e.target.closest("#shelves")) e.target.querySelectorAll(".cover[data-vid]").forEach((c) => recordImpression(c.dataset.vid));
+  });
 }, { rootMargin: "0px 0px -6% 0px" });
 
 function availWidth(container) {
@@ -701,6 +799,7 @@ async function loadMore() {
       if (gen !== generation) return;
       if (list.length < 3) continue;
       list.forEach((v) => shown.add(v.id));
+      addExploration(item, list);
       lists.push(list);
       got += list.length;
       if (!allVideos.length && lists.length === 1) break; // ilk rafları hızlı göster
@@ -774,13 +873,15 @@ async function rebuild(force) {
   const seen = await local.get("seen", []);
   const dismissed = await local.get("dismissed", []);
 
+  await loadLearning();
+  impThisRun = new Set(); explored = 0;
   ctx = {
     history, searches,
     watched: new Set([...history.map((v) => v.id), ...seen]),
     dismissed: new Set(dismissed),
     subIds: new Set(subs.ids), subHandles: new Set(subs.handles), subTitles: new Set(subs.titles),
     histChannels: new Set(history.map((v) => norm(v.channel)).filter(Boolean)),
-    topics: topKeywords(history, 8)
+    topics: topKeywords(history, 14)
   };
 
   if (loggedIn === false && !searches.length) {
@@ -806,9 +907,14 @@ async function rebuild(force) {
 
 /* ================= Etkileşimler ================= */
 let toastTimer = null;
-function toast(msg, undo) {
+function toast(msg, undo, extra) {
   const t = $("toast");
   t.replaceChildren(el("span", null, msg));
+  if (extra) {
+    const x = el("button", null, extra.label);
+    x.addEventListener("click", () => { t.classList.remove("show"); extra.fn(); });
+    t.appendChild(x);
+  }
   if (undo) {
     const b = el("button", null, "Geri al");
     b.addEventListener("click", () => { undo(); t.classList.remove("show"); });
@@ -827,13 +933,30 @@ async function dismissVideo(v) {
   const list = await local.get("dismissed", []);
   list.push(v.id);
   await local.set("dismissed", list.slice(-5000));
+  // kanalı ve başlıktaki kelimeleri olumsuz olarak öğren
+  const ck = norm(v.channel), ws = words4(v.title);
+  if (ck) learn.negCh[ck] = (learn.negCh[ck] || 0) + 1;
+  ws.forEach((w) => (learn.negW[w] = (learn.negW[w] || 0) + 1));
+  saveLearning();
+  let removed = [];
+  if (ck && learn.negCh[ck] >= 3) {
+    removed = allVideos.filter((x) => norm(x.channel) === ck);
+    allVideos = allVideos.filter((x) => norm(x.channel) !== ck);
+  }
   layout();
-  toast("Bu video bir daha gösterilmeyecek.", async () => {
+  const msg = removed.length || (ck && learn.negCh[ck] >= 3)
+    ? `Anladım, “${v.channel}” kanalından artık öneri getirmeyeceğim.`
+    : "Bu video gösterilmeyecek; benzerlerini de daha az getireceğim.";
+  toast(msg, async () => {
     ctx.dismissed.delete(v.id);
     await local.set("dismissed", (await local.get("dismissed", [])).filter((x) => x !== v.id));
+    if (ck) learn.negCh[ck] = Math.max(0, (learn.negCh[ck] || 1) - 1);
+    ws.forEach((w) => (learn.negW[w] = Math.max(0, (learn.negW[w] || 1) - 1)));
+    saveLearning();
     allVideos.splice(idx, 0, v);
+    removed.forEach((x) => { if (!allVideos.includes(x)) allVideos.push(x); });
     layout();
-  });
+  }, ck && learn.negCh[ck] < 3 ? { label: "Kanalı da gizle", fn: () => hideChannel(v) } : null);
 }
 
 async function hideChannel(v) {
@@ -898,6 +1021,11 @@ $("saveSettings").addEventListener("click", async () => {
 $("clearSearches").addEventListener("click", async () => {
   await local.set("searches", []);
   toast("Kaydedilen aramalar silindi.");
+});
+$("clearLearning").addEventListener("click", async () => {
+  learn = { imp: {}, src: {}, negCh: {}, negW: {} };
+  await local.set("learn", learn);
+  toast("Öneri hafızası sıfırlandı.");
 });
 $("clearDismissed").addEventListener("click", async () => {
   await local.set("dismissed", []);

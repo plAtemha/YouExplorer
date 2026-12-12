@@ -67,6 +67,13 @@ Edge, Brave ve diğer Chromium tabanlı tarayıcılarda da aynı şekilde çalı
 
 Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; aynı kanaldan gelen videoların sayısı sınırlanır.
 
+**Aynı videolar tekrar tekrar gelmesin diye YouExplorer öğrenir:**
+- **Gösterim hafızası:** Ekranda gördüğün ama açmadığın videolar sonraki dizmelerde geri plana düşer; 4 kez gösterilip açılmayan bir video bir daha gelmez.
+- **Kaynak çeşitliliği:** Her seferinde farklı aramalar, izlenen videolar ve konular seçilir; yakın zamanda kullanılan kaynaklar dinlendirilir. Aynı arama her seferinde farklı sıralamayla sorulur.
+- **Keşif:** Raflardaki yeni kanallardan birinin benzerleri sonraki raflara eklenir, böylece öneriler aynı kümede dönüp durmaz.
+- **"İlgilenmiyorum" öğrenir:** O kanal ve başlıktaki konular da geri plana düşer; aynı kanaldan 3 video reddedersen o kanal hiç gelmez.
+- Tüm bu hafıza yalnızca tarayıcında tutulur ve **Ayarlar → Öneri hafızasını sıfırla** ile silinebilir.
+
 ## Bilinen sınırlamalar
 
 - YouTube'un resmî API'si izleme geçmişini dışarıya vermediği için eklenti YouTube sayfalarının yapısını okur. YouTube tasarımını değiştirirse bazı özellikler çalışmayabilir.
