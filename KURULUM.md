@@ -72,10 +72,12 @@ Adres çubuğuna aşağıdakini yazıp **Enter**'a basın:
 3. Bir kapağa tıklayınca video YouTube'da açılır.
 4. Kapağın üzerine gelince **İlgilenmiyorum** ve **Kanalı gizle** düğmeleri çıkar.
 5. Üstteki **Gruplar** sekmesinden aboneliklerinizi gruplara ayırabilirsiniz: **＋ Yeni grup** → isim verin → yukarıdaki yuvarlak kanal resimlerini gruba sürükleyin.
-6. Hep aynı tarz videolar gelmeye başlarsa mavi **↗ Beni çıkar** düğmesine basın.
+6. Hep aynı tarz videolar gelmeye başlarsa mavi **↗ Beni çıkar** düğmesine basın. Kaçış modu açılır ve düğme **← Keşfe dön** olur; normal raflara dönmek için ona tekrar basın.
 7. **⚙ Ayarlar**'dan tema (piksel / klasik), Maceracılık seviyesi ve temizlik seçeneklerini değiştirebilirsiniz.
 
 > İlk gün öneriler daha çok izleme geçmişinize dayanır. YouTube'da arama yaptıkça ve YouExplorer'ı kullandıkça öneriler size göre şekillenir.
+>
+> Hiç izleme geçmişiniz yoksa ya da YouTube'a giriş yapmadıysanız da raflar boş kalmaz: **Saf Keşif** modu, geçmişinizden bağımsız, kaliteli ve çeşitli videolarla rafları doldurur.
 
 ---
 
@@ -94,7 +96,7 @@ Gruplarınız ve ayarlarınız korunur.
 
 | Belirti | Çözüm |
 |---|---|
-| "YouTube hesabın bağlı değil" yazıyor | Aynı tarayıcıda youtube.com'a giriş yapın, sonra **↻ Yeniden diz**'e basın. |
+| Üstte "Saf Keşif · YouTube'a giriş yapmadığın için…" yazıyor | Aynı tarayıcıda youtube.com'a giriş yapın, sonra **↻ Yeniden diz**'e basın. Raflar size göre kişiselleşir. |
 | Raflar boş geliyor | YouTube izleme geçmişinizin açık olduğundan emin olun ve birkaç video izleyin. |
 | Gruplar'da kanal görünmüyor | YouTube'a giriş yaptığınızdan emin olun, Gruplar sekmesindeyken **↻ Yeniden diz**'e basın. |
 | Tarayıcı açılışta "Geliştirici modundaki uzantıları devre dışı bırak" uyarısı gösteriyor | Normaldir. **Devre dışı bırak**'a basmayın, uyarıyı kapatmanız yeterli. |
@@ -113,6 +115,7 @@ Uzantılar sayfasında (Adım 3) YouExplorer kartındaki **Kaldır**'a tıklayı
 
 - YouExplorer **hiçbir veriyi dışarı göndermez.** Sunucusu, reklamı ya da takip kodu yoktur.
 - Okuduğu bilgiler (geçmiş, abonelikler, gruplar, ayarlar) **yalnızca sizin tarayıcınızda** saklanır.
+- Keşif için Vikipedi'den yalnızca rastgele bir makale başlığı alır; Vikipedi'ye sizinle ilgili hiçbir bilgi gönderilmez.
 - YouExplorer bağımsız bir projedir. YouTube veya Google ile bir bağlantısı yoktur.
 
 ---

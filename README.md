@@ -49,7 +49,7 @@ Edge, Brave ve diğer Chromium tabanlı tarayıcılarda da aynı şekilde çalı
 
 - YouExplorer **hiçbir veriyi dışarı göndermez.** Sunucusu, analitik aracı ya da takip kodu yoktur.
 - Okuduğu bilgiler (izleme geçmişi, abonelikler, aramalar, ayarlar) yalnızca **senin tarayıcında**, Chrome'un eklenti depolama alanında tutulur.
-- Eklentinin tek izni `youtube.com`'dur ve yalnızca senin oturumunla, senin görebildiğin sayfaları okur.
+- Eklentinin izinleri `youtube.com` ve `tr.wikipedia.org`'dur. YouTube'da senin oturumunla senin görebildiğin sayfaları okur (kaçış aramaları ise çerezsiz yapılır). Vikipedi'den yalnızca rastgele bir makale başlığı alır; Vikipedi'ye hiçbir bilgin gönderilmez.
 - Kayıtlı aramaları ve "İlgilenmiyorum" listesini uygulamanın **Ayarlar** bölümünden silebilirsin. Eklentiyi kaldırdığında tüm veriler de silinir.
 
 ## Nasıl çalışır?
@@ -82,13 +82,19 @@ Sonra izlediklerin, gizlediklerin, abone olduğun kanallar ve Shorts elenir; ayn
 Öneriler zamanla geniş bir alandan dar bir nişe kayabilir (müzik → gitar → fingerstyle → tek bir kanal). YouExplorer bunu arka planda izler ve seni oradan çıkarır:
 - **Nişi ölçer:** Son gösterilen ve açtığın videoların başlıklarından (TF-IDF ile) şu anki ilgi merkezini ve en baskın 3 kelimeyi bulur.
 - **Sıkışmayı fark eder:** Gösterilenlerin büyük kısmı aynı konudaysa (daralma) **ve** çoğunu açmıyorsan (yorgunluk) kaçış payını otomatik artırır. Bir konuya bilerek gömülüp keyifle izliyorsan karışmaz.
+- **Türkçe'yi anlar:** Başlıklardaki ekler hafif bir gövdelemeyle kırpılır ("gitarları", "gitarın" → "gitar"; "imparatorluğu" → "imparatorluk"), böylece aynı konu farklı kelime sanılmaz.
+- **Kaçış istekleri çerezsizdir:** YouTube'a oturum çerezi gönderilmeden yapılır, yani sonuçlar hesabına göre kişiselleştirilmez; gerçekten "dışarıdan" bakılır.
 - **Kaçış yönleri** (*Ayarlar → Maceracılık* kaydırıcısına göre):
   - *Yukarı çık, yana kay:* nişin YouTube kategorisinde ama niş kelimeleri olmadan arar (örn. "müzik -gitar -fingerstyle")
   - *Eski ilgiler:* uzun süredir dokunmadığın aramalar ve konular
   - *Uzaklaşma yürüyüşü:* her adımda mevcut nişe **en az** benzeyen öneriye geçerek 2–3 adım yürür
-  - *Bambaşka:* hiç ilgilenmediğin bir alandan güncel videolar (yalnızca maceracı ayarda)
+  - *Format × Konu:* "deniz feneri belgeseli", "saat restorasyon", "kâğıt nasıl yapılır" gibi ~1.300 birleşimden biri
+  - *Vikipedi:* rastgele bir Türkçe Vikipedi makalesinin başlığını YouTube'da arar (ulaşılamazsa sessizce diğer yönlere geçer)
+- **Kalite filtresi:** Kaçış videolarında 5–35 dakikalık videolar öne alınır; 2 dakikadan kısa ve 90 dakikadan uzun videolar elenir, çok az izlenmiş (< 2.000) videolar geri plana itilir.
 - **Öğrenir:** Açtığın kaçış yönlerine geri döner, 8 kez gösterilip hiç açılmayan yönleri birkaç gün dinlendirir.
-- Kaçış videoları ana raflara **"kaçış"** etiketiyle ve nedeniyle birlikte karışır. Üst çubuktaki **↗ Beni çıkar** düğmesi ise kaçış payını bir seferliğine %60'a çıkarır.
+- Kaçış videoları ana raflara **"kaçış"** etiketiyle ve nedeniyle birlikte karışır.
+- **↗ Beni çıkar** düğmesi açılıp kapanan bir moddur: açıkken kaçış payı en az %60 olur ve düğme **← Keşfe dön**'e dönüşür; tekrar basınca normal Keşif raflarına dönülür. Mod, uygulamayı kapatıp açsan da açık kalır.
+- **Saf Keşif:** Hiç izleme geçmişin ya da araman yoksa, YouTube'a giriş yapmamışsan ya da Maceracılık %100 ise uygulama durmaz; rafların tamamı çerezsiz keşif motorundan ve kalite filtresinden geçen videolarla dolar (etiketi **"keşif"**).
 - Ayarlar'da şu anki nişin, çeşitlilik durumu ve kaçış payı açıkça yazar.
 
 ## Bilinen sınırlamalar
@@ -108,7 +114,7 @@ Yazılım "olduğu gibi" sunulur, hiçbir garanti verilmez. Kullanımından doğ
 <details>
 <summary><b>English</b></summary>
 
-**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, notices when recommendations narrow into a niche and mixes labelled "escape" videos into your shelves to pull you out (adjustable with an *Adventurousness* slider or a one-click *Get me out* button), lets you sort your subscriptions into drag-and-drop groups and browse one group's videos at a time, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
+**YouExplorer** is a Chrome extension that arranges videos you haven't seen yet on library-style shelves, based on your watch history and searches. It hides already-watched videos and (optionally) subscribed channels so you actually discover something new, notices when recommendations narrow into a niche and mixes labelled "escape" videos into your shelves to pull you out (adjustable with an *Adventurousness* slider or a *Get me out* toggle; escape searches are sent without cookies, mix a format × topic matrix with random Wikipedia topics and are quality-filtered; with no history it runs in a fully anonymous *Pure Discovery* mode), lets you sort your subscriptions into drag-and-drop groups and browse one group's videos at a time, and it can also clean up the YouTube page itself (hide watched videos, chosen channels, keywords and Shorts).
 
 **Install:** download this repository → open `chrome://extensions` → enable *Developer mode* → *Load unpacked* → select this folder. You must be signed in to youtube.com in the same browser.
 

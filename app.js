@@ -132,6 +132,27 @@ async function ytText(path) {
 
 const ytData = async (path) => initialData(await ytText(path));
 
+// Çerezsiz (anonim) istekler: YouTube hesabına göre kişiselleştirme yapmasın diye oturum çerezleri gönderilmez.
+// Dil/bölge, tarayıcının dilinden alınır ki sonuçlar yine Türkçe gelsin.
+function anonPath(path) {
+  const [lang, region] = (navigator.language || "tr-TR").split("-");
+  const extra = `hl=${encodeURIComponent(lang || "tr")}&gl=${encodeURIComponent((region || "TR").toUpperCase())}`;
+  return path + (path.includes("?") ? "&" : "?") + extra;
+}
+async function ytAnonText(path) {
+  const r = await fetch(YT + anonPath(path), { credentials: "omit", cache: "no-store" });
+  if (!r.ok) throw new Error("YouTube anonim isteği başarısız: " + r.status);
+  return r.text();
+}
+// Anonim sayfa okunamazsa (ör. bazı ülkelerdeki çerez onay ekranı) oturumlu isteğe düşer
+async function ytAnonData(path) {
+  try {
+    const d = initialData(await ytAnonText(path));
+    if (d) return d;
+  } catch (e) {}
+  return ytData(path);
+}
+
 window.addEventListener("pagehide", () => { if (createdTab != null) chrome.tabs.remove(createdTab).catch(() => {}); });
 
 /* ================= Ayrıştırma ================= */
@@ -285,8 +306,45 @@ const SEARCH_VARIANTS = () => [PERIODS[S.period] || "", "CAI%3D", ""]; // süre 
 const MAX_EXPLORE = 40;
 let learn = { imp: {}, src: {}, negCh: {}, negW: {} }, learnTimer = null, impThisRun = new Set(), explored = 0;
 
-const words4 = (t) => [...new Set(norm(t).replace(/[^\p{L}\p{N}\s]/gu, " ").split(" ")
-  .filter((w) => w.length >= 4 && !STOP.has(w) && !/^\d+$/.test(w)))];
+// Türkçe için hafif gövdeleme: 6+ harfli kelimelerde yaygın ekleri en fazla üç tur kırpar,
+// kök en az 4 harf kalır. norm() ş/ı/ü gibi harfleri sadeleştirdiği için ekler sade biçimde yazılı.
+// Örn. "gitarları" → "gitar", "kameralarda" → "kamer", "kamera" → "kamer"; tüm biçimler aynı köke düşer.
+const TR_SUFFIXES = [
+  "lerinden", "larindan", "lerinde", "larinda", "lerine", "larina", "lerini", "larini", "leriyle", "lariyla",
+  "lerden", "lardan", "lerde", "larda", "lerle", "larla",
+  "lerin", "larin", "leri", "lari", "ler", "lar",
+  "sinden", "sindan", "sunden", "sundan", "sinde", "sinda", "sunde", "sunda",
+  "inden", "indan", "unden", "undan", "inde", "inda", "unde", "unda",
+  "siyla", "siyle", "suyla", "suyle", "iyla", "iyle", "uyla", "uyle", "yla", "yle",
+  "ndan", "nden", "nda", "nde", "dan", "den", "tan", "ten", "da", "de", "ta", "te",
+  "sini", "sunu", "nin", "nun", "sin", "sun", "in", "un",
+  "si", "su", "yi", "yu", "ya", "ye", "ni", "nu", "i", "u", "a", "e"
+];
+function stemTr(w) {
+  if (w.length < 6 || /\d/.test(w)) return w;
+  let s = w;
+  for (let pass = 0; pass < 3; pass++) {
+    const suf = TR_SUFFIXES.find((x) => s.endsWith(x) && s.length - x.length >= 4);
+    if (!suf) break;
+    s = s.slice(0, -suf.length);
+  }
+  // ünsüz yumuşaması: kitab-ı → kitap, imparatorluğ-u → imparatorluk (ğ sadeleşince g olur)
+  if (s !== w) s = s.replace(/g$/, "k").replace(/b$/, "p");
+  return s;
+}
+// [kök, kelimenin kendisi] çiftleri — ekranda ve aramalarda okunur biçimi göstermek için
+const stemPairs = (t) => {
+  const seen = new Set(), out = [];
+  norm(t).replace(/[^\p{L}\p{N}\s]/gu, " ").split(" ").forEach((w) => {
+    if (w.length < 4 || STOP.has(w) || /^\d+$/.test(w)) return;
+    const st = stemTr(w);
+    if (st.length < 4 || seen.has(st)) return;
+    seen.add(st);
+    out.push([st, w]);
+  });
+  return out;
+};
+const words4 = (t) => stemPairs(t).map(([st]) => st);
 
 async function loadLearning() {
   const l = await local.get("learn", null);
@@ -333,13 +391,13 @@ function hardSkip(v) {
   return (learn.negCh[norm(v.channel)] || 0) >= 3;               // bu kanaldan 3 video reddedildi
 }
 
-function pick(list) {
+function pick(list, bonus) {
   const pool = [];
   list.forEach((v, i) => {
     if (!v.id || v.isShort || shown.has(v.id) || ctx.watched.has(v.id) || ctx.dismissed.has(v.id)) return;
     if (channelBlocked(v) || keywordBlocked(v) || hardSkip(v)) return;
     if (S.excludeSubs && isSub(v)) return;
-    pool.push({ v, score: noveltyScore(v) - i * 0.05 }); // YouTube'un sırası küçük bir etki
+    pool.push({ v, score: noveltyScore(v) - i * 0.05 + (bonus ? bonus(v) : 0) }); // YouTube'un sırası küçük bir etki
   });
   pool.sort((a, b) => b.score - a.score);
   const fresh = pool.filter((p) => p.score > -3);         // hiç ya da az gösterilmişler
@@ -432,7 +490,7 @@ function addExploration(item, list) {
 /* ================= Kitaplık çizimi ================= */
 const shelvesEl = $("shelves");
 const peekEl = $("peek");
-let allVideos = [], done = false;
+let allVideos = [], done = false, pureMisses = 0;
 
 const PALETTES = {
   classic: [
@@ -592,8 +650,8 @@ function coverEl(v, ghost, cols, opts = {}) {
     box.appendChild(img);
     if (v.length) box.appendChild(el("span", "len", v.length));
     if (v.esc && !opts.group) {
-      const b = el("span", "esc-badge", "kaçış");
-      b.title = "Kaçış: " + v.esc.label;
+      const b = el("span", "esc-badge" + (v.esc.pure ? " pure" : ""), v.esc.pure ? "keşif" : "kaçış");
+      b.title = (v.esc.pure ? "Saf Keşif: " : "Kaçış: ") + v.esc.label;
       box.appendChild(b);
       c.classList.add("is-esc");
     }
@@ -802,6 +860,14 @@ async function loadMore() {
   const gen = generation;
   setFooter("loading");
   try {
+    if (ctx.pure) {
+      // Saf Keşif: raflar tamamen çerezsiz keşif motorundan (geçmiş/arama gerekmez)
+      const batch = window.Escape ? await Escape.pureBatch(allVideos.length ? 16 : 10, gen) : [];
+      if (gen !== generation) return;
+      if (batch.length) { allVideos.push(...batch); layout(); pureMisses = 0; }
+      else if (++pureMisses >= 3) done = true;
+      return;
+    }
     const lists = [];
     let got = 0;
     while (queue.length && (lists.length < 2 || got < 16)) {
@@ -832,7 +898,10 @@ async function loadMore() {
         setFooter("end");
         if (!allVideos.length) {
           shelvesEl.querySelectorAll(".ghostrow").forEach((n) => n.remove());
-          shelvesEl.appendChild(notice(
+          shelvesEl.appendChild(ctx.pure ? notice(
+            "Keşif motoru şu an video bulamadı",
+            "İnternet bağlantını kontrol edip tekrar dene.",
+            "↻ Yeniden diz", () => rebuild(true)) : notice(
             "Şu an rafa dizecek yeni video bulamadım",
             "Birkaç video izleyip ya da arama yapıp tekrar dene. Ayarlardan “abone olduğum kanalları gösterme” seçeneğini kapatmak da daha çok sonuç getirir.",
             "↻ Yeniden diz", () => rebuild(true)));
@@ -889,7 +958,9 @@ async function rebuild(force) {
   const dismissed = await local.get("dismissed", []);
 
   await loadLearning();
-  impThisRun = new Set(); explored = 0;
+  if (window.Escape) await Escape.load();
+  setEscapeBtn();
+  impThisRun = new Set(); explored = 0; pureMisses = 0;
   ctx = {
     history, searches,
     watched: new Set([...history.map((v) => v.id), ...seen]),
@@ -898,19 +969,17 @@ async function rebuild(force) {
     histChannels: new Set(history.map((v) => norm(v.channel)).filter(Boolean)),
     topics: topKeywords(history, 14)
   };
-  if (window.Escape) Escape.reset();
 
-  if (loggedIn === false && !searches.length) {
-    shelvesEl.replaceChildren(notice(
-      "YouTube hesabın bağlı değil gibi görünüyor",
-      "YouExplorer, bu tarayıcıdaki YouTube oturumunu kullanır. youtube.com'a bu tarayıcıda giriş yap, sonra “Yeniden diz”e bas.",
-      "YouTube'u aç ve giriş yap", () => chrome.tabs.create({ url: YT })));
-    setFooter("");
-    return;
-  }
-
+  // Saf Keşif: geçmiş ve arama hiç yoksa ya da Maceracılık %100 ise raflar tamamen keşif motorundan dolar
   queue = buildQueue();
-  if (!queue.length) {
+  ctx.pure = !window.Escape ? false : (!queue.length || S.adventure >= 100);
+  if (window.Escape) Escape.reset({ pure: ctx.pure });
+  if (ctx.pure) {
+    queue = [];
+    shelvesEl.querySelectorAll(".ghostrow").forEach((n) => n.remove());
+    shelvesEl.prepend(pureBanner());
+    showGhosts(2);
+  } else if (!queue.length) {
     shelvesEl.replaceChildren(notice(
       "Rafları dizmek için biraz daha bilgiye ihtiyacım var",
       "YouTube'da birkaç video izle ya da arama yap. YouTube'da izleme geçmişin kapalıysa açman gerekir; aramalarını bundan sonra ben kaydedeceğim.",
@@ -919,6 +988,23 @@ async function rebuild(force) {
     return;
   }
   loadMore();
+}
+
+function pureBanner() {
+  const b = el("div", "pure-banner");
+  const why = S.adventure >= 100 && (ctx.history.length || ctx.searches.length)
+    ? "Maceracılık %100 olduğu için raflar geçmişinden tamamen bağımsız dizildi."
+    : loggedIn === false
+      ? "YouTube'a giriş yapmadığın için geçmişini göremiyorum; raflar geçmişten bağımsız dizildi."
+      : "Henüz izleme geçmişin ya da kayıtlı araman yok; raflar geçmişten bağımsız dizildi.";
+  b.append(el("strong", null, "Saf Keşif"),
+    el("span", null, ` · ${why} Her şey çerezsiz aramalarla bulunur ve kalite filtresinden geçer.`));
+  if (loggedIn === false) {
+    const a = el("button", "btn btn-dark", "YouTube'a giriş yap");
+    a.addEventListener("click", () => chrome.tabs.create({ url: YT }));
+    b.appendChild(a);
+  }
+  return b;
 }
 
 /* ================= Etkileşimler ================= */
@@ -1056,7 +1142,21 @@ function updateAdvLabel() {
   $("advValue").textContent = v < 25 ? "Tanıdık — komşu konular" : v < 50 ? "Dengeli" : v < 75 ? "Meraklı — birkaç adım öteye" : "Maceracı — bambaşka alanlar da";
 }
 $("adventure").addEventListener("input", updateAdvLabel);
-$("escapeBtn").addEventListener("click", () => { if (window.Escape) Escape.trigger(); });
+function setEscapeBtn() {
+  const on = !!(window.Escape && Escape.isOn());
+  const b = $("escapeBtn");
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.querySelector(".ei").textContent = on ? "←" : "↗";
+  b.querySelector(".bl").textContent = on ? " Keşfe dön" : " Beni çıkar";
+  b.title = on ? "Kaçış modunu kapat, normal Keşif raflarına dön" : "Öneriler bir konuya sıkıştıysa beni buradan çıkar";
+  b.setAttribute("aria-label", on ? "Kaçış modunu kapat, Keşfe dön" : "Beni buradan çıkar");
+}
+$("escapeBtn").addEventListener("click", async () => {
+  if (!window.Escape) return;
+  await Escape.toggle();
+  setEscapeBtn();
+});
 
 $("refresh").addEventListener("click", () => {
   if (window.groupsActive && window.groupsActive()) window.groupsRefresh();
